@@ -69,6 +69,27 @@
     "readingTime": 11
   },
   {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 3,
+    "date": "2026-12-13",
+    "tags": [
+      "Biometrics",
+      "Template Protection",
+      "Cancellable Biometrics",
+      "Fuzzy Extractors",
+      "Unlinkability",
+      "FHE",
+      "Post-Quantum Cryptography"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Your Password Can Be Changed. Your Face Cannot.",
+    "description": "An exploration of biometric permanence, template inversion, unlinkability, cancellable biometrics, fuzzy extractors and long-term cryptographic protection.",
+    "url": "articles/biometric-template-security.html",
+    "readingTime": 8
+  },
+  {
     "category": "Homomorphic Encryption",
     "type": "Technical Deep Dive",
     "difficulty": "Advanced",
@@ -106,6 +127,50 @@
     "description": "A mathematical comparison of BFV, BGV, CKKS and TFHE, covering decryption invariants, multiplication, modulus management, packing, programmable bootstrapping and application design.",
     "url": "articles/choosing-homomorphic-encryption-scheme.html",
     "readingTime": 10
+  },
+  {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 4,
+    "date": "2026-12-13",
+    "tags": [
+      "Data Sovereignty",
+      "Dataspaces",
+      "FHE",
+      "MPC",
+      "Threshold Cryptography",
+      "Verifiable Computation",
+      "Data Governance",
+      "Auditability"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Data Sovereignty Through Cryptography",
+    "description": "A technical exploration of data sovereignty, governed dataspaces, confidential computation, distributed trust, verifiable execution and controlled result disclosure.",
+    "url": "articles/data-sovereignty-through-cryptography.html",
+    "readingTime": 8
+  },
+  {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
+    "date": "2026-12-13",
+    "tags": [
+      "Biometrics",
+      "FHE",
+      "BFV",
+      "CKKS",
+      "TFHE",
+      "Scheme Switching",
+      "Template Protection",
+      "Key Management"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Biometric Authentication Without Revealing Your Biometrics",
+    "description": "A mathematical exploration of encrypted biometric matching, Euclidean distance, cosine similarity, BFV, CKKS, TFHE and privacy-preserving decision release.",
+    "url": "articles/encrypted-biometric-authentication.html",
+    "readingTime": 8
   },
   {
     "category": "Homomorphic Encryption",
@@ -267,6 +332,27 @@
     "description": "For decades, public-key cryptography has protected digital communications, identities and financial transactions. Its security rests on mathematical problems believed to be computationally difficult.…",
     "url": "articles/pqc-migration.html",
     "readingTime": 2
+  },
+  {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 1,
+    "date": "2026-12-13",
+    "tags": [
+      "PSI",
+      "OPRF",
+      "FHE",
+      "Cuckoo Hashing",
+      "Circuit Privacy",
+      "Malicious Security",
+      "Verifiable Computation"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Can Two Organisations Compare Their Data Without Sharing It?",
+    "description": "A mathematical and practical exploration of private set intersection, OPRFs, homomorphic encryption, binning, circuit privacy and verifiable intersection results.",
+    "url": "articles/private-set-intersection.html",
+    "readingTime": 9
   },
   {
     "category": "Integrity & Verifiable Computation",

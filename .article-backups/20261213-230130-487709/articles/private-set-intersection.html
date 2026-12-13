@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Can Two Organisations Compare Their Data Without Sharing It? | Olive Chakraborty</title>
+<meta content="A mathematical and practical exploration of private set intersection, OPRFs, homomorphic encryption, binning, circuit privacy and verifiable intersection results." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="1" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="PSI,OPRF,FHE,Cuckoo Hashing,Circuit Privacy,Malicious Security,Verifiable Computation" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>Can Two Organisations Compare Their Data Without Sharing It?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>Imagine two hospitals that want to identify patients participating in both clinical studies, or two financial institutions that want to identify shared fraud indicators. Exchanging complete databases would reveal information unrelated to the collaboration. Private Set Intersection (PSI) offers a more selective alternative: compute the common elements while limiting disclosure about everything else.</p>
+<p>PSI is not simply a database optimisation. It is a cryptographic functionality whose guarantees depend on the intended output, the adversarial model and the information exposed by the surrounding application.</p>
+<h2>1. Defining private set intersection</h2>
+<p>Let Alice hold a set \(X=\{x_1,\ldots,x_n\}\) and Bob hold \(Y=\{y_1,\ldots,y_m\}\), over a common universe. The basic functionality computes</p>
+\[I=X\cap Y.\]
+<p>Depending on the protocol, Alice, Bob or both receive the result. In an ideal-world formulation, a trusted functionality receives the parties' inputs and releases only the specified outputs and permitted leakage. A real protocol should emulate that functionality under its stated security assumptions.</p>
+<p>Correctness requires that honest execution returns the intended intersection, except possibly with negligible or explicitly bounded failure probability. Privacy requires that a party's view can be simulated from its own input, authorised output and permitted leakage. These requirements are distinct. Furthermore, PSI cannot establish that a party's submitted dataset is truthful or complete relative to an external database without additional mechanisms.</p>
+<h2>2. Why hashing is not sufficient</h2>
+<p>A tempting solution is to exchange hashes of identifiers and compare them. If Alice sends \(H(x)\) for every element, Bob can compare these against his own hashes. But Bob can also hash guesses outside his declared dataset. Telephone numbers, email addresses and other structured identifiers often have much less entropy than the hash output length.</p>
+<p>A public salt does not prevent this attack: it merely changes the dictionary that must be computed. A secret keyed hash can prevent outsiders from evaluating the mapping, but distributing its key to both parties reintroduces unrestricted guessing. Cryptographic PSI protocols instead control how comparable representations are produced. Even then, an authorised participant can often submit guessed identifiers as legitimate protocol inputs, so query policy remains important.</p>
+<h2>3. OPRF-based PSI</h2>
+<p>An oblivious pseudorandom function (OPRF) enables a client to obtain \(F_k(x)\) without learning the server's key \(k\), while the server does not learn the client's input \(x\) beyond permitted leakage. The server can compute \(F_k(y)\) for its own dataset and send comparable tokens. The client identifies matching tokens.</p>
+<p>For algebraic intuition, consider a prime-order group of order \(r\), a hash-to-group function \(H_G\), and nonzero scalars \(k,b\in\mathbb Z_r\). The client blinds its input, the server evaluates, and the client unblinds:</p>
+\[u=H_G(x)^b,\qquad v=u^k,\qquad v^{b^{-1}}=H_G(x)^k.\]
+<p>A complete OPRF includes appropriate input validation, hashing and domain separation; a verifiable OPRF additionally provides evidence of consistent key use. The equations above illustrate the mechanism rather than specify a secure protocol. Practical PSI also uses OT-extension-based and other symmetric-key techniques to amortise expensive operations across large batches.</p>
+<p>OPRF tokens should not be treated as anonymous identifiers that can safely be reused indefinitely. Repeated use of the same key and context can create linkability. A malicious client may also submit arbitrary guesses, so limiting the number and scope of evaluations can matter more than the token length.</p>
+<h2>4. FHE-based PSI: a polynomial perspective</h2>
+<p>Suppose identifiers are injectively represented in a finite field \(\mathbb F_t\), or mapped with a suitably small collision probability. Bob represents his set by</p>
+\[P_Y(T)=\prod_{y\in Y}(T-y).\]
+<p>Because a field has no zero divisors, \(P_Y(x)=0\) if and only if \(x\in Y\). For example, over \(\mathbb F_{17}\), let \(Y=\{2,5,9\}\). Then \(P_Y(5)=0\), whereas \(P_Y(3)=(1)(-2)(-6)=12\bmod17\).</p>
+<p>Alice encrypts her query elements using an exact homomorphic encryption scheme. Bob evaluates the polynomial on the encrypted inputs:</p>
+\[c_i=\operatorname{Enc}_{pk}(x_i),\qquad d_i=\operatorname{Eval}_{ek}(P_Y,c_i).\]
+<p>Under the scheme's correctness conditions, decryption gives \(P_Y(x_i)\). However, revealing these values directly can leak information about the polynomial and therefore Bob's dataset. In a simplified field-based design, Bob multiplies each result by an independently sampled uniform nonzero field element \(r_i\):</p>
+\[d_i'=\operatorname{Eval}_{ek}(r_iP_Y,c_i).\]
+<p>Zero remains zero, and a nonzero value becomes uniformly distributed over the nonzero field elements. This masks the plaintext result in the idealised setting. It does not by itself prove that the evaluated ciphertext reveals nothing about Bob's computation. Circuit privacy and malicious-input handling require separate analysis. In a composite plaintext ring, zero divisors can also invalidate the field argument.</p>
+<h2>5. Scaling to realistic datasets</h2>
+<p>Evaluating a degree-\(m\) polynomial for every query is expensive. Horner evaluation uses \(m\) sequential multiplication steps in a straightforward implementation. Precomputed encrypted powers, balanced multiplication and baby-step giant-step techniques can trade depth, storage and multiplication count against one another.</p>
+<p>Hash-based binning reduces the degree of the individual matching polynomials. A common asymmetric arrangement places each client element in one of several candidate bins using cuckoo hashing, while server elements are inserted into all corresponding candidate bins. Every genuine match then has a common bin, provided placement succeeds and any stash or overflow is handled correctly.</p>
+<p>If server elements are inserted using \(h\) hash functions into \(B\) bins, the average server load is approximately \(hm/B\). This average is not a bound on the maximum load. Padding and parameter selection must account for the tail of the occupancy distribution and the desired failure probability. Silently discarding overflow entries can produce false negatives.</p>
+<p>Exact HE schemes such as BFV and BGV can also exploit SIMD packing. For suitable prime plaintext modulus \(t\) and ring dimension \(N\), the plaintext ring splits into slots, allowing multiple independent field operations in one ciphertext operation. Bin polynomials can be evaluated slotwise, reducing the number of ciphertexts and amortising computation. Packing layout, rotations, multiplicative depth and communication must all be considered together.</p>
+<div class="table-wrapper"><table><thead><tr><th>Technique</th><th>Primary benefit</th><th>Design consideration</th></tr></thead><tbody><tr><td>OPRF / OT-based PSI</td><td>Efficient token matching</td><td>Communication, setup and input policy</td></tr><tr><td>FHE polynomial evaluation</td><td>Encrypted matching and asymmetric workloads</td><td>Depth, circuit privacy and ciphertext costs</td></tr><tr><td>Cuckoo hashing</td><td>Smaller matching bins</td><td>Placement failure and overflow</td></tr><tr><td>SIMD packing</td><td>Amortised encrypted arithmetic</td><td>Slot layout and parameter compatibility</td></tr></tbody></table></div>
+<h2>6. Beyond revealing the intersection</h2>
+<p>Sometimes even the intersection itself is too sensitive. PSI cardinality returns \(|X\cap Y|\), while private membership testing determines whether a particular query belongs to a database. Labelled PSI associates additional data with matching records, releasing the authorised labels only for matches. Private join and compute can aggregate values associated with matching identifiers without necessarily disclosing every matched record.</p>
+<div class="table-wrapper"><table><thead><tr><th>Functionality</th><th>Intended output</th><th>Example</th></tr></thead><tbody><tr><td>PSI</td><td>Matching identifiers</td><td>Shared fraud indicators</td></tr><tr><td>PSI cardinality</td><td>Number of matches</td><td>Study population overlap</td></tr><tr><td>Private membership testing</td><td>Membership bit</td><td>Eligibility check</td></tr><tr><td>Labelled PSI</td><td>Labels associated with matches</td><td>Authorised record retrieval</td></tr><tr><td>Private join and compute</td><td>Aggregate over matched records</td><td>Cross-organisation statistics</td></tr></tbody></table></div>
+<p>These functionalities have different leakage profiles. Returning only a count does not guarantee anonymity: a participant making carefully chosen repeated queries can sometimes infer individual membership through differences between counts.</p>
+<h2>7. Circuit privacy and output leakage</h2>
+<p>Ordinary FHE confidentiality protects encrypted inputs against the evaluator. Circuit privacy addresses a different direction of leakage: whether the recipient of an evaluated ciphertext learns information about the evaluated function beyond its authorised output. In FHE-based PSI, the function may encode the server's private database.</p>
+<p>Even if the decrypted result is correctly masked, the ciphertext distribution may depend on the server's polynomial, intermediate noise or evaluation procedure. Suitable rerandomisation, noise flooding or other circuit-private techniques may be needed, depending on the construction and adversarial model. Noise flooding must preserve correctness and be calibrated to the relevant security argument.</p>
+<p>Set sizes, bin occupancy, message lengths, timing and repeated queries can also reveal information. Padding, fixed schedules and query controls can reduce some leakage, but each introduces costs. A meaningful security claim should specify which information is intentionally disclosed rather than promise that absolutely nothing else is learned.</p>
+<h2>8. Who guarantees the intersection is correct?</h2>
+<p>A semi-honest participant follows the protocol while trying to learn additional information. A malicious participant may instead change messages, omit records, substitute ciphertexts or abort. Consider a claimed intersection \(I_*\). For fixed authenticated inputs, soundness of the result requires both</p>
+\[I_*\subseteq X\cap Y,\qquad X\cap Y\subseteq I_*.\]
+<p>The first condition excludes false positives; the second excludes false negatives. Proving that every reported match is genuine does not prove that every genuine match was reported. This distinction is particularly important when a server has an incentive to suppress results.</p>
+<p>Commitments to datasets, proofs of correct bin construction, verifiable encrypted evaluation and homomorphic authentication can contribute to an integrity architecture. A proof of polynomial evaluation alone is insufficient if the polynomial is not bound to the committed server dataset. Likewise, authenticating a dataset does not prove that it reflects every record in the real-world source. External provenance and snapshot policies remain necessary.</p>
+<h2>9. Distributed trust and post-quantum security</h2>
+<p>Threshold encryption can distribute decryption authority among multiple participants, so that no single key holder can independently release an encrypted result. This requires a secure distributed protocol, an explicit collusion threshold and a policy binding decryption to authorised outputs. Threshold decryption alone does not prove that the PSI computation was performed correctly.</p>
+<p>Post-quantum security is also construction-dependent. The illustrative group-based OPRF above is not post-quantum secure against Shor's algorithm. Lattice-based HE offers a different foundation, but the complete protocol must also account for commitments, signatures, proof systems, key establishment and concrete parameters. Symmetric-key components need appropriate quantum security margins as well.</p>
+<h2>10. Research directions and meaningful benchmarks</h2>
+<p>A useful evaluation should report both set sizes, identifier length, expected intersection size, security model, preprocessing, communication, online latency, memory and failure probability. Asymmetric workloads with a large static server database and a small query set differ substantially from balanced intersections between equally large datasets. Comparing only online runtime can hide expensive setup or database updates.</p>
+<p>Open research directions include verifiable PSI with completeness guarantees, efficient malicious-secure FHE evaluation, dynamic authenticated databases, distributed output release and privacy-preserving query auditing. A particularly interesting question is how to authenticate the complete path from dataset commitments through binning and encrypted evaluation to the final intersection, without losing the efficiency gained from specialised PSI algorithms.</p>
+<h2>Conclusion</h2>
+<p>Private Set Intersection changes the nature of data collaboration: organisations can compute a shared result without exchanging their complete datasets. But choosing a PSI primitive is only the beginning. Output policy, circuit privacy, malicious security, data provenance and computational integrity determine whether the resulting system actually meets its intended security goals. The objective is not merely to hide the data, but to establish trust in what is computed and what is ultimately disclosed.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>M. J. Freedman, K. Nissim and B. Pinkas. Efficient Private Matching and Set Intersection. EUROCRYPT, 2004.</li><li>B. Pinkas, T. Schneider and M. Zohner. Faster Private Set Intersection Based on OT Extension. USENIX Security, 2014.</li><li>H. Chen, K. Laine and P. Rindal. Fast Private Set Intersection from Homomorphic Encryption. ACM CCS, 2017.</li><li>H. Chen et al. Labeled PSI from Fully Homomorphic Encryption with Malicious Security. ACM CCS, 2018.</li><li>RFC 9497. Oblivious Pseudorandom Functions (OPRFs) Using Prime-Order Groups. 2023.</li><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li></ol>
+<p class="article-note">The views expressed here are personal. Mathematical examples are illustrative, not implementation specifications or measured benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

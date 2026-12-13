@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Data Sovereignty Through Cryptography | Olive Chakraborty</title>
+<meta content="A technical exploration of data sovereignty, governed dataspaces, confidential computation, distributed trust, verifiable execution and controlled result disclosure." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Intermediate" name="article-difficulty"/>
+<meta content="4" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="Data Sovereignty,Dataspaces,FHE,MPC,Threshold Cryptography,Verifiable Computation,Data Governance,Auditability" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>Data Sovereignty Through Cryptography</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>Organisations increasingly need to collaborate across administrative and national boundaries. A hospital may wish to compare patient cohorts with another hospital, a financial institution may need to detect overlapping fraud records, and a public authority may need to verify a credential issued elsewhere. In each case, the useful outcome is a computation, not necessarily a transfer of the underlying records.</p>
+<p>Data sovereignty is often discussed in terms of where information is stored and which organisation governs its use. Cryptography introduces another dimension: whether an organisation can technically limit what other participants learn and which operations lead to authorised disclosure.</p>
+<h2>1. Ownership, custody and control</h2>
+<p>Keeping a database within a national boundary does not guarantee that its contents cannot be accessed remotely. Conversely, transferring encrypted records to an external computing service does not necessarily grant that service access to their plaintext. Physical custody, legal authority and cryptographic access are distinct concepts.</p>
+<p>Data sovereignty is not a single standard cryptographic security property. A useful technical interpretation decomposes it into confidentiality, authorised computation, provenance, controlled disclosure and accountability. Each property requires a threat model identifying the parties that may collude or deviate from the protocol.</p>
+<div class="table-wrapper"><table><thead><tr><th>Objective</th><th>Technical question</th></tr></thead><tbody><tr><td>Confidentiality</td><td>Who can recover the underlying records?</td></tr><tr><td>Purpose limitation</td><td>Which computations and outputs are authorised?</td></tr><tr><td>Integrity</td><td>Was the prescribed computation performed on the intended data?</td></tr><tr><td>Accountability</td><td>Can a decision or release be independently audited?</td></tr><tr><td>Revocation</td><td>Which future capabilities can be withdrawn?</td></tr></tbody></table></div>
+<h2>2. From data exchange to computation exchange</h2>
+<p>Consider two organisations holding datasets \(X_A\) and \(X_B\). Instead of exchanging these datasets, they agree on a function \(f\) and a recipient authorised to learn its output:</p>
+\[y=f(X_A,X_B).\]
+<p>For example, the function might return an intersection cardinality, a statistical aggregate or a biometric verification decision. In an idealised secure computation, a corrupted participant learns only its own inputs, its authorised outputs and explicitly permitted leakage. Simulation-based security formalises this intuition by requiring that a simulator with only that information can reproduce the adversary's view, up to the specified notion of indistinguishability.</p>
+<p>The choice of function is therefore a privacy decision. Returning an entire intersection reveals more than returning its cardinality. Returning a similarity score reveals more than returning a threshold decision. Even a single bit can become revealing when the recipient can choose many adaptive queries. Secure computation protects the execution of a functionality; it does not make an excessively revealing functionality safe.</p>
+<h2>3. Homomorphic encryption as a sovereignty mechanism</h2>
+<p>Homomorphic encryption separates access to data from the ability to compute on it. Under a compatible key and parameter set, an evaluator receives ciphertexts and computes</p>
+\[c_y=\operatorname{Eval}(evk,f,c_A,c_B).\]
+<p>The evaluator need not possess the secret key. An authorised decryption service can subsequently recover the output. This architecture is attractive when computational resources are external to the data-owning organisation.</p>
+<p>However, a public evaluation key does not normally enforce a list of permitted functions. An evaluator may compute a different function or return an input ciphertext instead of a result. If the decryption service accepts arbitrary ciphertexts, confidentiality can be undermined through that service even though the underlying encryption remains secure against its intended attack model.</p>
+<p>Consequently, FHE should be combined with an explicit release policy. The party controlling decryption must establish which dataset, program and request produced the ciphertext, rather than treating possession of a ciphertext as sufficient authorisation.</p>
+<h2>4. MPC and distributed key management</h2>
+<p>Secure multiparty computation offers a different way to distribute trust. For example, an additive sharing of a value over a field satisfies</p>
+\[x=x_1+\cdots+x_n\pmod p.\]
+<p>With uniformly random shares subject to this relation, any proper subset of the shares reveals no information about the value in isolation. Secure protocols extend this idea to computation, including multiplication and controlled reconstruction. The security of a complete protocol depends on its corruption threshold, communication model and whether malicious behaviour is tolerated.</p>
+<p>Threshold FHE combines encrypted evaluation with distributed decryption authority. A collective public key can be established through distributed key generation, while an authorised quorum participates in decryption. This reduces dependence on a single key custodian, but does not by itself ensure that the quorum approves only legitimate outputs. Partial decryption must also be protected against malformed ciphertexts and leakage of secret shares.</p>
+<p>When organisations require independently managed encryption keys, multi-key FHE or other carefully designed cross-key protocols may be appropriate. Ordinary single-key FHE does not automatically support computation across unrelated keys.</p>
+<h2>5. Dataspaces: policy meets cryptography</h2>
+<p>A dataspace is an infrastructure for governed exchange among autonomous participants. Identity, discovery, negotiation, access policies and interoperability are important components. European initiatives such as the International Data Spaces architecture and Eclipse Dataspace Components illustrate this broader approach to governed exchange.</p>
+<p>A connector can negotiate an agreement specifying a purpose, recipient or retention period. Yet a policy expressed in a contract or machine-readable language is not equivalent to a cryptographic restriction. Once a recipient has obtained unrestricted plaintext, ordinary encryption cannot prevent copying or secondary use.</p>
+<p>A computation-oriented dataspace can instead expose an interface for approved functions. The connector authorises a request, the computation layer evaluates it over protected inputs, and a separate release layer checks evidence before disclosing the result. These components must share a consistent interpretation of the request and the data version.</p>
+<h2>6. Binding a computation to its authorisation</h2>
+<p>Consider a request descriptor containing a dataset commitment \(d\), program identifier \(h_f\), recipient identifier \(u\), unique request identifier \(r\) and expiry time \(t\). An authority signs a canonical encoding of the descriptor:</p>
+\[\alpha=\operatorname{Sign}(sk_A,\operatorname{Encode}(d,h_f,u,r,t)).\]
+<p>The evaluator returns a ciphertext and evidence \(\pi\) that the approved computation was performed. An illustrative release rule is</p>
+\[\operatorname{Release}=\operatorname{ValidAuth}(\alpha)\land\operatorname{ValidProof}(\pi)\land\operatorname{Fresh}(r,t).\]
+<p>This is an architectural sketch, not a complete protocol. The proof must bind the actual input ciphertexts to the authorised dataset commitment, the evaluation keys to the correct parameters, and the output ciphertext to the program. The release service must authenticate the recipient and enforce replay protection. A signature on the request alone proves none of these execution properties.</p>
+<p>Homomorphic authentication and proofs of computation are alternative or complementary ways to establish such evidence. Their suitability depends on the supported arithmetic, security model and verification costs.</p>
+<h2>7. A cross-organisational biometric example</h2>
+<p>Suppose one authority maintains enrolled biometric references while another needs to verify a traveller. A conventional exchange might transmit the reference to the requesting authority. A computation-oriented architecture instead evaluates a matching function over protected templates and releases only a decision:</p>
+\[b=\mathbf 1[\|z_A-z_B\|^2\leq\tau].\]
+<p>The reference-owning authority retains control of its database, while the requesting authority obtains the information needed for the immediate verification. The evaluator need not learn the reference or the fresh observation. Distributed release can prevent a single computing participant from decrypting either template, under the stated non-collusion assumptions.</p>
+<p>Nevertheless, trusted enrolment, capture authenticity, liveness checks, query limits and recognition accuracy remain necessary. Repeated decisions can leak information, and the system must establish that the comparison was made against the intended reference and threshold. This example illustrates a general architecture rather than a claim about any deployed border-control system.</p>
+<h2>8. Auditable exchanges without exposing the data</h2>
+<p>Append-only logs can record commitments to requests, authorisations and releases. Hash chains, Merkle trees or distributed ledgers can make retrospective modification detectable under suitable trust assumptions. A log entry might commit to a request and its evidence without including the sensitive inputs themselves.</p>
+<p>Auditability is not confidentiality. A ledger may expose relationships between organisations, timestamps and request frequency. Hashing low-entropy identifiers does not necessarily conceal them. Commitments with appropriate randomness, restricted access and careful metadata minimisation are therefore important.</p>
+<p>Nor does an immutable record establish that a recorded claim was true. The validity of the computation must be established separately. In particular, placing personal information on an immutable ledger can complicate retention and deletion obligations; keeping sensitive records off the ledger is often a more appropriate design.</p>
+<h2>9. What can actually be enforced?</h2>
+<div class="table-wrapper"><table><thead><tr><th>Mechanism</th><th>Contribution</th><th>Limitation</th></tr></thead><tbody><tr><td>FHE</td><td>Confidential computation</td><td>No inherent purpose enforcement</td></tr><tr><td>MPC</td><td>Distributed private computation</td><td>Depends on corruption and protocol assumptions</td></tr><tr><td>Threshold decryption</td><td>Collective release authority</td><td>Quorum collusion and policy enforcement</td></tr><tr><td>Verifiable computation</td><td>Evidence of prescribed execution</td><td>Does not establish legal legitimacy</td></tr><tr><td>Audit logs</td><td>Accountability and traceability</td><td>Metadata leakage and truthful logging</td></tr></tbody></table></div>
+<p>Revocation can prevent future authorised requests or future decryption when the architecture supports it. It cannot make a recipient forget information already disclosed. Similarly, a proof can establish that a program was executed correctly, but cannot determine whether the programme's purpose is ethically or legally justified. Cryptography supports governance; it does not replace it.</p>
+<h2>10. Research directions and evaluation</h2>
+<p>Important research directions include policy-bound decryption, verifiable encrypted computation across independent organisations, privacy-preserving audit mechanisms and key management that supports changing memberships. A further challenge is cryptographic agility: long-lived datasets must remain protected as algorithms and trust relationships evolve.</p>
+<p>Evaluation should report end-to-end latency, communication, storage expansion, key generation and rotation costs, verification overhead and behaviour when participants are unavailable or malicious. Security analysis should identify permitted leakage, collusion thresholds and what happens after revocation. A benchmark of encrypted arithmetic alone cannot establish that a dataspace architecture provides meaningful control over data.</p>
+<h2>Conclusion</h2>
+<p>Cryptography can make selected aspects of data sovereignty technically enforceable by limiting plaintext access, distributing trust and verifying computation before disclosure. Its greatest contribution is to shift collaboration from exchanging reusable data towards exchanging authorised computational outcomes. The remaining challenge is to combine these guarantees with trustworthy governance, realistic threat models and an honest account of what cannot be controlled once information has been released.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>O. Goldreich, S. Micali and A. Wigderson. How to Play ANY Mental Game. STOC, 1987.</li><li>C. Mouchet, J.-P. Bossuat, J. R. Troncoso-Pastoriza and J.-P. Hubaux. Multiparty Homomorphic Encryption from Ring-Learning-with-Errors. Proceedings on Privacy Enhancing Technologies, 2021.</li><li>R. Gennaro, C. Gentry and B. Parno. Non-Interactive Verifiable Computing: Outsourcing Computation to Untrusted Workers. CRYPTO, 2010.</li><li>International Data Spaces Association. IDS Reference Architecture Model.</li><li>Eclipse Foundation. Eclipse Dataspace Components project documentation.</li><li>Regulation (EU) 2022/868 (Data Governance Act).</li></ol>
+<p class="article-note">The views expressed here are personal. The architectures are illustrative and do not describe an unpublished project implementation or establish regulatory compliance.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

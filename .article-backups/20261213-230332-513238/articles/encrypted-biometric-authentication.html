@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Biometric Authentication Without Revealing Your Biometrics | Olive Chakraborty</title>
+<meta content="A mathematical exploration of encrypted biometric matching, Euclidean distance, cosine similarity, BFV, CKKS, TFHE and privacy-preserving decision release." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="2" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="Biometrics,FHE,BFV,CKKS,TFHE,Scheme Switching,Template Protection,Key Management" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>Biometric Authentication Without Revealing Your Biometrics</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Biometric verification is increasingly used to establish whether a person corresponds to a claimed identity. Yet the organisation performing a comparison does not necessarily need to see the biometric representation itself. Homomorphic encryption offers a way to separate the ability to compute a similarity score from the ability to inspect the underlying data.</p>
+<p>This separation is especially relevant when independent organisations collaborate across administrative boundaries. The challenge is not simply to encrypt a database, but to design a complete protocol in which the permitted result, the computational procedure and the authority to decrypt are all carefully specified.</p>
+<h2>1. From biometric samples to mathematical templates</h2>
+<p>A recognition system typically transforms a captured image or other sample into a feature vector using a model. Let the enrolled reference be \(a\in\mathbb R^d\) and the probe be \(b\in\mathbb R^d\). Verification is a one-to-one comparison against a claimed identity, whereas identification searches across multiple enrolled identities. The latter generally introduces additional computational and privacy costs.</p>
+<p>Templates are not harmless substitutes for raw images. They can support linkage across databases, and some representations permit partial reconstruction or inference about the original sample. Encrypting templates reduces exposure during storage and matching, but does not protect a compromised capture device or feature extractor.</p>
+<h2>2. Euclidean distance and cosine similarity</h2>
+<p>Two common comparison functions are squared Euclidean distance and cosine similarity:</p>
+\[D(a,b)=\|a-b\|_2^2=\|a\|_2^2+\|b\|_2^2-2\langle a,b\rangle.\]
+\[S(a,b)=\frac{\langle a,b\rangle}{\|a\|_2\|b\|_2}.\]
+<p>Cosine similarity is invariant under positive scalar multiplication of either nonzero vector. Euclidean distance is not. For instance, if \(b=2a\), cosine similarity is one while squared distance is \(\|a\|_2^2\). This can be useful when magnitude varies independently of identity, but capture conditions may also change vector direction; cosine similarity is not generally invariant to lighting, pose or sensor changes.</p>
+<p>For unit-normalised embeddings, the two measures are equivalent:</p>
+\[D(a,b)=2-2S(a,b).\]
+<p>Consequently, computing both scores on normalised vectors provides no independent evidence. Any claimed benefit from combining them should be demonstrated on the actual recognition model and population, rather than inferred from the mathematical definitions alone.</p>
+<h2>3. Exact encrypted matching with BFV or BGV</h2>
+<p>Exact homomorphic encryption operates over finite plaintext rings. Real-valued features can be quantised as \(A_i=\lfloor Sa_i\rceil\) and \(B_i=\lfloor Sb_i\rceil\), where here \(S\) denotes a positive fixed-point scale. The integer distance is</p>
+\[D_I=\sum_{i=1}^d(A_i-B_i)^2,\qquad D_I/S^2\approx D(a,b).\]
+<p>If \(|A_i|,|B_i|\le M\), then \(D_I\le 4dM^2\). A plaintext modulus exceeding this bound permits unsigned recovery without wraparound; signed intermediate interpretations or other operations may require stronger bounds. For example, with 512 features and integer magnitudes bounded by 1000, the conservative distance bound is 2,048,000,000. Parameter selection must also satisfy batching, noise and security requirements.</p>
+<p>The norm terms can be computed at enrolment and probe preparation, reducing online arithmetic to an inner product and additions. If both vectors are encrypted under a compatible key, the inner product requires ciphertext multiplication. If one is legitimately available in plaintext to the evaluator, plaintext-ciphertext multiplication is sufficient, but that changes the privacy model.</p>
+<p>SIMD packing allows the componentwise products to be computed in parallel. With a suitable contiguous 512-slot layout, nine rotation-and-add stages can reduce a block of products to its sum. Actual layouts may require masking or additional rotations, particularly when multiple templates share a ciphertext. Relinearisation and rotation keys must be included in the system cost.</p>
+<h2>4. Approximate matching with CKKS</h2>
+<p>CKKS supports approximate arithmetic on packed real or complex values. It is therefore a natural candidate for feature vectors. Multiplication and rescaling introduce numerical errors, while the scale and modulus chain constrain the available depth. For an inner product, the effect of perturbations in the two vectors can be bounded by</p>
+\[|\langle a+e_a,b+e_b\rangle-\langle a,b\rangle|\le\|a\|_2\|e_b\|_2+\|b\|_2\|e_a\|_2+\|e_a\|_2\|e_b\|_2.\]
+<p>This bound addresses input perturbations; errors introduced by encrypted evaluation must also be accounted for. Computing cosine similarity directly requires division and square roots, which are not native CKKS operations. Polynomial approximations can implement reciprocal square roots over a bounded interval separated from zero. Alternatively, trusted feature extraction can normalise vectors before encryption, reducing cosine similarity to an inner product. If input providers are malicious, the normalisation claim may itself require verification.</p>
+<div class="table-wrapper"><table><thead><tr><th>Scheme</th><th>Matching approach</th><th>Key limitation</th></tr></thead><tbody><tr><td>BFV / BGV</td><td>Exact integer arithmetic after quantisation</td><td>Plaintext wraparound and quantisation</td></tr><tr><td>CKKS</td><td>Approximate packed real arithmetic</td><td>Precision and rescaling</td></tr><tr><td>TFHE-style schemes</td><td>Boolean or bounded integer comparisons</td><td>Cost of large arithmetic workloads</td></tr><tr><td>Hybrid HE</td><td>Packed scoring followed by encrypted comparison</td><td>Conversion cost and compatibility</td></tr></tbody></table></div>
+<h2>5. From encrypted scores to encrypted decisions</h2>
+<p>Releasing a full similarity score is often unnecessary. For a distance threshold \(\tau\), the intended output can be restricted to</p>
+\[r=\mathbf 1[D(a,b)\le\tau].\]
+<p>Comparison is not a native low-degree arithmetic operation. One possible architecture computes the score using packed arithmetic HE, then converts an appropriate score representation to a scheme supporting programmable bootstrapping or efficient comparison circuits. A TFHE-style programmable bootstrap can evaluate a lookup function on a bounded discrete message domain, including a threshold function when the encoding and parameters permit it.</p>
+<p>Such conversion is not a generic cast between ciphertext types. It must preserve the intended message, scale, sign convention and decryption relation, while controlling conversion noise and modular wraparound. The comparison domain must distinguish positive and negative differences without ambiguity. A protocol may instead implement comparison entirely within an arithmetic scheme or use secure multiparty computation for the final decision.</p>
+<h2>6. Accuracy near the decision boundary</h2>
+<p>Suppose a certified bound gives \(|\widehat D-D|\le\delta\). A conservative decision policy accepts when \(\widehat D+\delta\le\tau\), rejects when \(\widehat D-\delta&gt;\tau\), and otherwise returns an inconclusive result. This policy avoids claiming a reliable classification when the numerical uncertainty overlaps the threshold.</p>
+<p>Biometric accuracy and cryptographic correctness are different. False match and false non-match rates describe recognition behaviour on genuine and impostor comparisons. Cryptographic failure probability describes failure of the protected computation under its specified conditions. Quantisation, approximation and threshold policies can alter the recognition rates, so the encrypted system should be evaluated against the original unencrypted baseline.</p>
+<h2>7. Key management and distributed trust</h2>
+<p>Consider an enrolment authority, an evaluator and a result recipient. Giving the recipient the secret key used for the original templates may defeat the privacy objective if that recipient can obtain the ciphertexts. Giving the evaluator the same key likewise defeats the separation between computation and decryption.</p>
+<p>Threshold HE can distribute decryption authority across independent participants. Key switching can transform a result to a recipient's key, but an unrestricted switching capability may also transform unauthorised inputs. Neither mechanism alone establishes that the ciphertext being released is an authorised decision. A release protocol should bind the request, authenticated inputs, evaluation parameters and output to a verified computation.</p>
+<div class="table-wrapper"><table><thead><tr><th>Participant</th><th>Intended access</th><th>Security concern</th></tr></thead><tbody><tr><td>Capture authority</td><td>Local sample and template</td><td>Sensor compromise and spoofing</td></tr><tr><td>Evaluator</td><td>Encrypted templates and evaluation keys</td><td>Incorrect computation</td></tr><tr><td>Decryption authorities</td><td>Key shares and authorised release requests</td><td>Collusion and decryption misuse</td></tr><tr><td>Result recipient</td><td>Permitted verification decision</td><td>Repeated queries and inference</td></tr></tbody></table></div>
+<h2>8. A decision bit can still leak information</h2>
+<p>Even a perfectly implemented encrypted comparison reveals its authorised output. An adversary allowed to submit arbitrary probes and observe repeated scores or decisions may learn information about the reference. For exact squared distances, the difference between queries at zero and at a coordinate unit vector reveals a coordinate: \(D(a,e_i)-D(a,0)=1-2a_i\). This illustrates why unrestricted score access is particularly dangerous.</p>
+<p>Restricting outputs to a decision bit reduces leakage but does not eliminate adaptive inference. Authentication of capture devices, rate limits, purpose-bound authorisation and privacy-conscious auditing are important complements. Liveness detection and presentation attack resistance remain separate requirements; encrypted matching does not establish that a probe came from a live person.</p>
+<h2>9. Integrity and template provenance</h2>
+<p>A malicious evaluator could replace a distance ciphertext with an encryption of an arbitrary value, or use an unauthorised reference. Ordinary FHE confidentiality does not prevent this. Proofs of correct evaluation or compatible homomorphic authentication mechanisms can help bind the result to a prescribed computation on authenticated inputs. The reference identity, model version, threshold and request context must also be bound to that computation.</p>
+<p>Even a valid proof cannot establish that an enrolled template belongs to the claimed person unless the enrolment process is trustworthy. The cryptographic statement should therefore be explicit about which inputs are authenticated and which real-world assumptions remain outside the proof.</p>
+<h2>10. Evaluating a practical system</h2>
+<p>Meaningful benchmarks should report embedding dimension, quantisation or precision, security parameters, ciphertext sizes, key generation, enrolment costs, online scoring, scheme conversion, comparison and distributed result release. Network latency and key distribution may dominate some deployments. A timing for a single bootstrap is not a timing for an entire verification protocol.</p>
+<p>Evaluation should also measure recognition accuracy on representative data, including difficult capture conditions, and report the effect of numerical errors near the decision threshold. Research opportunities include efficient encrypted comparisons, verifiable score computation, multi-biometric fusion, distributed key management and privacy-preserving query controls.</p>
+<h2>Conclusion</h2>
+<p>Homomorphic encryption can separate biometric matching from access to biometric templates. But the desired privacy guarantee depends on much more than the arithmetic: trustworthy capture, controlled decryption, computation integrity and output policy are essential. The goal is to establish an authorised identity decision while minimising the exposure of the information used to reach it.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>A. K. Jain, A. Ross and S. Prabhakar. An Introduction to Biometric Recognition. IEEE Transactions on Circuits and Systems for Video Technology, 2004.</li><li>A. K. Jain, K. Nandakumar and A. Nagar. Biometric Template Security. EURASIP Journal on Advances in Signal Processing, 2008.</li><li>J. Fan and F. Vercauteren. Somewhat Practical Fully Homomorphic Encryption. IACR ePrint 2012/144.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li><li>I. Chillotti, N. Gama, M. Georgieva and M. Izabachène. TFHE: Fast Fully Homomorphic Encryption over the Torus. Journal of Cryptology, 2020.</li><li>ISO/IEC 24745:2022. Information security, cybersecurity and privacy protection — Biometric information protection.</li></ol>
+<p class="article-note">The views expressed here are personal. Mathematical examples are illustrative and are not measured performance benchmarks or implementation specifications.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

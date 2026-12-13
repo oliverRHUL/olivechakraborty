@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homomorphic Encryption: Computing Without Seeing the Data | Olive Chakraborty</title>
+<meta name="description" content="An introduction to homomorphic encryption, encrypted arithmetic, noise, bootstrapping, practical applications and the distinction between confidentiality and computation integrity.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/navigation.css">
+<link rel="stylesheet" href="../assets/articles.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a href="../index.html" class="logo">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Homomorphic Encryption · Technical Deep Dive</span><h1>Homomorphic Encryption: Computing Without Seeing the Data</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Encryption traditionally separates the storage and transmission of information from its use. A hospital may encrypt a medical record before sending it to a cloud provider, but a conventional application must ordinarily decrypt that record before performing a calculation on it. The moment of computation therefore becomes a point at which confidentiality depends on the computing environment.</p>
+<p>Homomorphic encryption changes this relationship. It allows a service to manipulate ciphertexts so that the result, when decrypted by an authorised party, corresponds to a computation on the underlying messages. The service need not possess the decryption key. This is not simply a more powerful form of secure storage: it changes which parties need to be trusted with plaintext information.</p>
+<h2>1. What does homomorphic mean?</h2>
+<p>In algebra, a homomorphism is a map that preserves an operation. For encryption, the analogous idea is that an operation on ciphertexts induces a corresponding operation on plaintexts. Because encryption is normally randomised, the correspondence is expressed through decryption rather than equality between ciphertext representations.</p>
+<p>Let \(c_1=\operatorname{Enc}(pk,m_1)\) and \(c_2=\operatorname{Enc}(pk,m_2)\). An additively homomorphic scheme provides an operation satisfying</p>
+\[\operatorname{Dec}(sk,c_1\oplus c_2)=m_1+m_2.\]
+<p>A multiplicatively homomorphic scheme similarly supports a ciphertext operation corresponding to plaintext multiplication. The arithmetic is performed in the scheme's message space, which might be a finite ring rather than the integers or real numbers. Two encryptions of the same message need not be identical, and the evaluated ciphertext need not have the distribution of a fresh encryption.</p>
+<h2>2. From partial to fully homomorphic encryption</h2>
+<p>Homomorphic properties existed long before the first fully homomorphic encryption construction. The Paillier cryptosystem, for example, encrypts a message modulo \(N\) using a random value \(r\) as</p>
+\[c=g^m r^N\pmod{N^2}.\]
+<p>Multiplying two such ciphertexts adds their plaintexts modulo \(N\). Raising a ciphertext to a public integer power multiplies the plaintext by that integer. However, this does not give a general operation for multiplying two independently encrypted messages. A server can calculate an encrypted weighted sum with public weights, but cannot directly evaluate an arbitrary polynomial with encrypted inputs.</p>
+<div class="table-wrapper"><table><thead><tr><th>Class</th><th>Supported computation</th><th>Example</th></tr></thead><tbody><tr><td>Partially homomorphic</td><td>One principal operation</td><td>Paillier (addition)</td></tr><tr><td>Somewhat homomorphic</td><td>Restricted combinations of operations</td><td>Bounded-noise constructions</td></tr><tr><td>Leveled FHE</td><td>Circuits up to a chosen depth</td><td>BFV or BGV without bootstrapping</td></tr><tr><td>Fully homomorphic</td><td>Arbitrary polynomial-size circuits with suitable resources</td><td>Bootstrappable FHE constructions</td></tr></tbody></table></div>
+<p>The distinction is important: a practical application with a fixed, shallow circuit may not need bootstrapping at all. Fully homomorphic capability is not automatically the most economical choice.</p>
+<h2>3. The interface of an FHE scheme</h2>
+<p>A typical public-key FHE interface consists of key generation, encryption, evaluation and decryption:</p>
+\[ (pk,sk,evk)\leftarrow\operatorname{KeyGen}(1^\lambda),\qquad c_i\leftarrow\operatorname{Enc}(pk,m_i).\]
+\[c_f\leftarrow\operatorname{Eval}(evk,f,c_1,\ldots,c_t).\]
+\[\operatorname{Dec}(sk,c_f)=f(m_1,\ldots,m_t).\]
+<p>The last equation expresses correctness for exact arithmetic, with overwhelming probability for supported circuits and parameters. Approximate schemes instead require an appropriate numerical error bound. The evaluation key may contain public auxiliary material for operations such as relinearisation or bootstrapping. Its security must be accounted for in the construction's security model.</p>
+<p>Compactness is another essential property: the evaluated ciphertext size and decryption complexity should not grow with the size of the evaluated circuit, for fixed relevant parameters and output size. Without this requirement, a server could simply return the encrypted inputs and the entire circuit, leaving the recipient to perform the computation after decryption.</p>
+<h2>4. How noisy equations make encrypted arithmetic possible</h2>
+<p>Many modern FHE schemes are built from Learning With Errors or its ring variants. A useful schematic exact-arithmetic ciphertext relation is</p>
+\[c_0+c_1s=\Delta m+e\pmod q,\qquad \Delta=\lfloor q/t\rfloor.\]
+<p>Here \(s\) is the secret, \(q\) the ciphertext modulus, \(t\) the plaintext modulus and \(e\) a small error. In a ring-based scheme these objects are polynomials in a quotient ring. The legitimate recipient computes the left-hand side and decodes the scaled message. The public ciphertext does not reveal this phase without the secret, under the relevant security assumptions.</p>
+<p>For two ciphertexts under the same key, addition gives</p>
+\[(c_0+d_0)+(c_1+d_1)s=\Delta(m+n)+(e+e')\pmod q.\]
+<p>The operation requires no secret key. Multiplication is more involved:</p>
+\[(c_0+c_1s)(d_0+d_1s)=c_0d_0+(c_0d_1+c_1d_0)s+c_1d_1s^2.\]
+<p>On the message side the product is</p>
+\[\Delta^2mn+\Delta(me'+ne)+ee'.\]
+<p>Two difficulties appear immediately: the scale has changed and the ciphertext now involves \(s^2\). Scheme-specific multiplication procedures address the scale, while relinearisation uses evaluation-key material to return to a ciphertext of the usual form. These equations are explanatory identities, not a complete BFV implementation; actual rounding, modular reduction and key switching require careful treatment.</p>
+<h2>5. A worked example of noise and correctness</h2>
+<p>Consider a toy scalar relation with \(q=1024\), \(t=16\), \(\Delta=64\) and secret \(s=3\). Take ciphertexts \((165,10)\) and \((110,5)\). Their phases are respectively 195 and 125, corresponding to messages 3 and 2 with errors 3 and −3.</p>
+<p>Adding the latter two ciphertexts gives \((275,15)\), with phase 320. Dividing by 64 and rounding yields 5, the sum of the messages. The errors happen to cancel in this example; in general their magnitudes can accumulate.</p>
+<div class="table-wrapper"><table><thead><tr><th>Quantity</th><th>First ciphertext</th><th>Second ciphertext</th><th>Sum</th></tr></thead><tbody><tr><td>Message</td><td>3</td><td>2</td><td>5</td></tr><tr><td>Phase</td><td>195</td><td>125</td><td>320</td></tr><tr><td>Error</td><td>3</td><td>−3</td><td>0</td></tr></tbody></table></div>
+<p>In this simplified setting, decoding succeeds if the centred error magnitude is strictly less than 32. Real schemes use large dimensions and carefully selected distributions and moduli. These toy numbers provide no cryptographic security; they merely illustrate the correctness mechanism.</p>
+<h2>6. Bootstrapping: computing the decryption function</h2>
+<p>Noise growth limits the number of operations that can be performed before decryption fails. Gentry's 2009 breakthrough was to show how a sufficiently capable homomorphic scheme could evaluate its own decryption circuit on encrypted secret-key information, thereby obtaining a refreshed encryption of the message.</p>
+<p>Schematically, with a ciphertext \(c\) treated as public input and encrypted secret-key material available under an appropriate output key, the evaluator computes</p>
+\[c_{\mathrm{fresh}}=\operatorname{Eval}(evk,\operatorname{Dec}(\cdot,c),\operatorname{Enc}(pk',sk)).\]
+<p>The evaluator never learns the decrypted message. The output must have sufficiently low noise to permit further computation. Bootstrapping is itself a demanding encrypted computation, and its security depends on the way the key material is generated and used. Same-key bootstrapping can require circular-security assumptions, whereas key chains can avoid certain cycles at the cost of additional keys.</p>
+<p>Modern bootstrapping techniques differ substantially. Some refresh packed arithmetic ciphertexts, while programmable bootstrapping in TFHE-style schemes can also evaluate a lookup-table function during refresh. Bootstrapping does not make computation free: its latency, memory consumption and precision constraints remain central design considerations.</p>
+<h2>7. Choosing the arithmetic model</h2>
+<div class="table-wrapper"><table><thead><tr><th>Scheme family</th><th>Arithmetic</th><th>Typical strengths</th></tr></thead><tbody><tr><td>BFV</td><td>Exact modular</td><td>Integer arithmetic and batching</td></tr><tr><td>BGV</td><td>Exact modular</td><td>Leveled arithmetic circuits</td></tr><tr><td>CKKS</td><td>Approximate real/complex</td><td>Numerical computation and linear algebra</td></tr><tr><td>TFHE</td><td>Discrete messages, Boolean or lookup-table operations</td><td>Comparisons and nonlinear functions</td></tr></tbody></table></div>
+<p>Exact modular arithmetic does not mean unlimited integer arithmetic: overflow wraps around the plaintext modulus. CKKS instead encodes numerical values with a scale and introduces approximation through encoding, arithmetic and rescaling. Its precision must be planned alongside the circuit. TFHE-style programmable bootstrapping is attractive for discrete nonlinear operations, although arithmetic on large integers may require multiple ciphertext blocks.</p>
+<p>Many ring-based schemes support packing: a single ciphertext represents a vector of values, allowing componentwise operations across many slots. Rotations and additions can then implement reductions such as dot products. This changes the economics of encrypted computation: throughput across a batch may be much better than latency for one isolated value.</p>
+<h2>8. An application: encrypted biometric comparison</h2>
+<p>Suppose a service must compare two feature vectors \(a,b\in\mathbb Z^d\) without seeing either. Squared Euclidean distance can be written as</p>
+\[D(a,b)=\sum_{i=1}^d(a_i-b_i)^2=\|a\|^2+\|b\|^2-2\langle a,b\rangle.\]
+<p>With compatible ciphertexts, the evaluator can compute the encrypted inner product and combine it with encrypted squared norms. Packing can reduce the number of ciphertext multiplications, while rotations and additions aggregate the slots. For bounded integer coordinates \(|a_i|,|b_i|\le B\), the distance is at most \(4dB^2\); a plaintext modulus greater than this bound permits unambiguous unsigned decoding of the distance, assuming the encoding and arithmetic are otherwise correct.</p>
+<p>Returning the distance itself may reveal more information than necessary. An application might instead require only the predicate \(D(a,b)\le\tau\). Comparison is not a native operation of ordinary modular arithmetic and may require a Boolean circuit, a suitable polynomial approximation with a controlled decision margin, or conversion to a scheme supporting efficient discrete comparisons. This illustrates why application-level requirements matter as much as the choice of encryption scheme.</p>
+<p>Furthermore, encryption does not protect against all leakage from repeated authorised queries. A sequence of distances or even threshold decisions can disclose information about a reference vector. Access control, query policies and output minimisation remain necessary.</p>
+<h2>9. Confidentiality is not integrity</h2>
+<p>The ability to modify ciphertexts is precisely what makes homomorphic encryption useful. It also means that conventional FHE confidentiality does not establish that an evaluator followed the intended computation. A dishonest server could return an encryption of zero, omit a term or evaluate a different circuit. Successful decryption does not prove that the result is correct.</p>
+<p>Correctness is a statement about honest execution of the specified algorithms. Verifiability is a separate security property against dishonest execution. Homomorphic authentication, verifiable computation and zero-knowledge proof systems offer different approaches to bridging this gap. A verification mechanism must bind the result to the authorised inputs and intended computation, not merely demonstrate that a ciphertext is well formed.</p>
+<p>Similarly, input confidentiality does not automatically imply circuit privacy, which concerns what an output ciphertext reveals about the evaluated function beyond its authorised result. Nor does it imply protection against side channels or malicious decryption requests. These properties must be considered separately in the system's threat model.</p>
+<h2>10. From a cryptographic primitive to a usable system</h2>
+<p>FHE introduces costs beyond arithmetic operations. Ciphertexts and evaluation keys can be much larger than plaintexts, and memory traffic can dominate computation. The modulus chain, polynomial degree, packing strategy and key-switching parameters must be chosen jointly. A meaningful benchmark should report the security target, circuit, batch size, precision or plaintext range, hardware, latency, throughput and communication costs.</p>
+<p>Key management is equally important. If all parties encrypt under one key, whoever holds that secret may be able to decrypt any accessible ciphertext. Threshold decryption can distribute this authority, but requires an appropriate protocol and assumptions about collusion and availability. Multi-key FHE addresses a different problem: computation over ciphertexts encrypted under independently generated keys. Neither mechanism is automatically provided by ordinary single-key FHE.</p>
+<p>Finally, a system must decide whether FHE is the right tool. Secure multiparty computation can be preferable when several parties are online and willing to interact. Trusted execution environments offer different performance and trust trade-offs. Hybrid systems can combine these technologies, provided the interfaces and leakage are analysed carefully.</p>
+<h2>Conclusion</h2>
+<p>Homomorphic encryption changes the traditional assumption that information must be exposed in order to be useful. Its mathematical foundations enable encrypted arithmetic, but its practical success depends on controlling noise, choosing appropriate representations and understanding the security properties of the entire application.</p>
+<p>The most important question is not simply whether a computation can be performed homomorphically. It is whether it can be performed with acceptable cost, meaningful confidentiality, controlled output leakage and a trustworthy result. These questions will guide the subsequent articles in this series.</p>
+<h2>References</h2>
+<ol class="article-references"><li>P. Paillier. Public-Key Cryptosystems Based on Composite Degree Residuosity Classes. EUROCRYPT, 1999. <a href="https://doi.org/10.1007/3-540-48910-X_16">Paper</a>.</li><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009. <a href="https://doi.org/10.1145/1536414.1536440">Paper</a>.</li><li>Z. Brakerski, C. Gentry and V. Vaikuntanathan. (Leveled) Fully Homomorphic Encryption without Bootstrapping. ITCS, 2012. <a href="https://eprint.iacr.org/2011/277">Preprint</a>.</li><li>J. Fan and F. Vercauteren. Somewhat Practical Fully Homomorphic Encryption. 2012. <a href="https://eprint.iacr.org/2012/144">Preprint</a>.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017. <a href="https://eprint.iacr.org/2016/421">Preprint</a>.</li><li>I. Chillotti, N. Gama, M. Georgieva and M. Izabachène. TFHE: Fast Fully Homomorphic Encryption over the Torus. Journal of Cryptology, 2020. <a href="https://eprint.iacr.org/2018/421">Preprint</a>.</li><li>HomomorphicEncryption.org. Homomorphic Encryption Standard. <a href="https://homomorphicencryption.org/standard/">Standard and guidelines</a>.</li></ol>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

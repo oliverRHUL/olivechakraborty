@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond Lattices: The Search for Alternative Post-Quantum Cryptography | Olive Chakraborty</title>
+<meta name="description" content="A comparative mathematical exploration of code-based, hash-based, multivariate, isogeny-based and proof-based post-quantum cryptography, including the challenge of diversifying advanced cryptographic functionality.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/navigation.css">
+<link rel="stylesheet" href="../assets/articles.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a href="../index.html" class="logo">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Post-Quantum Cryptography · Technical Deep Dive</span><h1>Beyond Lattices: The Search for Alternative Post-Quantum Cryptography</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Post-quantum cryptography is often presented as a transition from RSA and elliptic curves to lattices. Yet quantum resistance is not synonymous with lattice cryptography. Error-correcting codes, hash functions, multivariate equations, isogenies and symmetric primitives all offer different routes to constructing public-key mechanisms. Their differences matter not only for performance but also for the resilience of the cryptographic ecosystem.</p>
+<p>The central question is not which family should replace lattices. It is which functionalities can be realised under sufficiently distinct assumptions, with credible security evidence and acceptable engineering costs. A diverse portfolio of signatures is already easier to envisage than a diverse portfolio of fully homomorphic encryption schemes.</p>
+<h2>1. What constitutes a genuinely different assumption?</h2>
+<p>Two algorithms with different names need not provide meaningful mathematical diversity. Conversely, two constructions using similar algebraic tools may rely on substantially different computational problems. Diversity should be assessed at the level of assumptions, public information, attack techniques and implementation dependencies.</p>
+<p>For example, lattice reduction and information-set decoding are distinct algorithmic traditions, although both involve finding short or sparse solutions to linear relations. A breakthrough in one does not automatically imply a breakthrough in the other. Nevertheless, independence is not a theorem merely because the problems have different names.</p>
+<p>We must also distinguish functionality. A secure signature scheme cannot directly replace a key encapsulation mechanism (KEM), and neither automatically provides encrypted computation. Comparing families without specifying the intended primitive can therefore be misleading.</p>
+<h2>2. Code-based cryptography: hiding information in errors</h2>
+<p>Consider a binary linear code of length \(n\) and dimension \(k\), with parity-check matrix \(H\in\mathbb F_2^{(n-k)\times n}\). Given a syndrome</p>
+\[s=He^T,\qquad \operatorname{wt}(e)=w,\]
+<p>the syndrome decoding problem asks for a binary vector of prescribed Hamming weight satisfying this equation. Gaussian elimination alone does not enforce the weight constraint. Finding a sufficiently sparse solution is the computational challenge.</p>
+<p>The resemblance to Learning With Errors is instructive: both problems involve linear algebra and noise, but their geometries differ. Lattice constructions typically exploit modular arithmetic and small errors measured in an integer norm; binary code-based constructions exploit Hamming weight. Their concrete security analyses consequently use different families of algorithms.</p>
+<p>McEliece's original 1978 construction uses a code with an efficient private decoding algorithm, while disguising its structure in a public generator matrix. In simplified notation, encryption takes the form</p>
+\[c=mG_{\mathrm{pub}}+e.\]
+<p>The private key enables correction of the deliberately introduced errors. An attacker must either decode without the trapdoor or exploit the structure of the public code. Modern Classic McEliece uses a Niederreiter-style syndrome formulation and binary Goppa codes. Its long history of analysis is attractive, but the public keys can be very large.</p>
+<p>HQC follows a different route using quasi-cyclic code structure and noisy relations. It does not simply reproduce McEliece's hidden Goppa-code trapdoor. In a schematic binary ring \(R=\mathbb F_2[X]/(X^n-1)\), a public relation can take the form \(s=x+hy\), with sparse secret vectors \(x,y\). Encapsulation introduces additional sparse randomness; cancellation using the secret leaves a noisy encoded message that an error-correcting code can recover. The actual KEM includes hashing, encoding and validation mechanisms beyond this schematic description.</p>
+<p>NIST selected HQC for standardisation in March 2025 as a complementary KEM to ML-KEM. Selection is distinct from publication of a final standard; this discussion does not assume a particular subsequent standardisation status.</p>
+<h2>3. The cost of code-based security</h2>
+<p>Information-set decoding (ISD) is a central generic attack technique. In a simplified Prange-style experiment, an attacker chooses an information set of size \(k\) and hopes that it contains no errors. For a uniformly distributed error support of size \(w\), the probability of this event is</p>
+\[p=\frac{\binom{n-k}{w}}{\binom{n}{w}}.\]
+<p>Ignoring rank failures and other costs, the expected number of trials is \(1/p\). Modern ISD algorithms improve on this elementary strategy through more sophisticated combinatorial searches and time-memory trade-offs. Quantum algorithms can also accelerate parts of the search. Concrete parameters must account for these developments and for attacks exploiting the particular code family.</p>
+<p>The following comparison illustrates communication trade-offs using published parameter specifications, not measured timings. Classic McEliece values refer to a submission parameter set, not final NIST standards.</p>
+<div class="table-wrapper"><table><thead><tr><th>KEM</th><th>Target category</th><th>Public key (bytes)</th><th>Ciphertext (bytes)</th></tr></thead><tbody><tr><td>ML-KEM-512</td><td>1</td><td>800</td><td>768</td></tr><tr><td>Classic McEliece 348864</td><td>1</td><td>261120</td><td>96</td></tr></tbody></table></div>
+<p>The asymmetry is striking: a very large public key can coexist with a compact ciphertext. Whether that is acceptable depends on whether keys are cached, repeatedly transmitted or provisioned into constrained devices. A single total-byte metric can conceal these architectural differences.</p>
+<h2>4. Hash-based signatures: a conservative alternative</h2>
+<p>Hash-based signatures derive security from properties of hash functions rather than from a public-key algebraic problem. A simple illustration is the Lamport one-time signature. For each message digest bit \(i\), generate two independent secret strings \(x_{i,0},x_{i,1}\), and publish their hashes:</p>
+\[y_{i,b}=H(x_{i,b}),\quad b\in\{0,1\}.\]
+<p>To sign a digest \(d\), reveal \(x_{i,d_i}\) for each position. Verification hashes the revealed values and compares them with the public commitments. Reusing this key reveals additional secrets and can enable forgery, so one-time use is essential.</p>
+<p>Winternitz signatures reduce the size of this construction using hash chains. Merkle trees then authenticate many one-time public keys using a single root. A signature includes the relevant one-time signature and an authentication path allowing the verifier to reconstruct that root.</p>
+<p>XMSS and LMS are stateful hash-based schemes: the signer must manage the consumption of one-time keys. Restoring an old backup or running unsynchronised signing replicas can violate this requirement. SLH-DSA, derived from SPHINCS+, avoids persistent signing state using a hypertree and few-time signature components. This comes with different signature-size and computation trade-offs.</p>
+<div class="table-wrapper"><table><thead><tr><th>Standardised signature</th><th>Public key (bytes)</th><th>Signature (bytes)</th></tr></thead><tbody><tr><td>ML-DSA-44</td><td>1312</td><td>2420</td></tr><tr><td>SLH-DSA-SHA2-128s</td><td>32</td><td>7856</td></tr><tr><td>SLH-DSA-SHA2-128f</td><td>32</td><td>17088</td></tr></tbody></table></div>
+<p>The small public keys of SLH-DSA can be attractive, while its larger signatures may be problematic in certificate chains or bandwidth-sensitive protocols. The fast and small variants represent different optimisation goals. These parameter sets also have different NIST category targets from ML-DSA-44, so the table is not an equal-security benchmark.</p>
+<h2>5. Multivariate cryptography: equations and hidden structure</h2>
+<p>Multivariate public-key cryptography often starts with a system of quadratic polynomials over a finite field:</p>
+\[P_i(x_1,\ldots,x_n)=\sum_{j\le k}a_{i,j,k}x_jx_k+\sum_j b_{i,j}x_j+c_i.\]
+<p>Solving arbitrary systems of such equations can be computationally difficult. A trapdoor construction, however, cannot simply use arbitrary equations: the legitimate signer needs an efficient way to find a preimage. A common design hides an easily invertible central map \(F\) using secret transformations, schematically \(P=S\circ F\circ T\).</p>
+<p>In Oil-and-Vinegar constructions, fixing vinegar variables turns certain equations into linear equations in the remaining oil variables. The signer can exploit this structure, whereas the public representation attempts to conceal it. The difficulty is ensuring that the hidden structure cannot be recovered or bypassed by algebraic attacks.</p>
+<p>Rainbow, a layered multivariate signature candidate, suffered devastating cryptanalytic advances during the NIST process. This does not establish that every multivariate construction is insecure. It does demonstrate why generic hardness of solving polynomial equations is insufficient evidence for the security of a structured public-key distribution.</p>
+<p>Unbalanced Oil and Vinegar and related proposals remain interesting research directions. Their practical trade-offs often involve relatively large public keys and compact signatures. Gröbner basis algorithms, rank attacks and structural key recovery all deserve consideration alongside generic equation solving.</p>
+<h2>6. Isogenies after SIKE</h2>
+<p>The failure of SIDH and SIKE in 2022, discussed in the preceding article, did not eliminate isogeny-based cryptography as a research field. The decisive attack exploited auxiliary torsion-point images exposed by SIDH. Other constructions provide different public information and formulate different assumptions.</p>
+<p>CSIDH, for example, uses a commutative group action on suitable elliptic curves. Abstractly, for group elements \(a,b\) acting on a public object \(E\), commutativity yields</p>
+\[a\star(b\star E)=b\star(a\star E).\]
+<p>This provides a route to key agreement without the particular auxiliary point images used in SIDH. Quantum hidden-shift algorithms and concrete group-action attacks remain important considerations. SQISign-style signatures instead use the relationship between supersingular isogenies and quaternion algebra computations to construct proofs of knowledge with compact signatures.</p>
+<p>These approaches illustrate the continued mathematical richness of isogeny research. They should not, however, be treated as interchangeable with standardised mechanisms: their assumptions, implementation complexity and cryptanalytic maturity must be assessed separately.</p>
+<h2>7. MPC-in-the-Head: signatures from symmetric primitives</h2>
+<p>Another route to post-quantum signatures starts from a proof of knowledge of a secret witness. Suppose the public key is \(y=F(s)\), where \(F\) is a suitable one-way function. The signer wishes to prove knowledge of \(s\) without revealing it.</p>
+<p>In MPC-in-the-Head, the prover simulates a multiparty computation of the public relation, splitting the witness into secret shares and recording the simulated parties' views. The prover commits to those views. A challenge determines which views must be opened; the verifier checks their consistency and the claimed output. Privacy of the underlying MPC protocol protects the witness, while inconsistent simulated executions risk detection.</p>
+<p>Repeating the protocol reduces soundness error. A Fiat–Shamir transformation can derive challenges from the message and commitments to produce a non-interactive signature, subject to the relevant security proof and quantum random-oracle considerations. Picnic is a prominent example of this approach, using a symmetric primitive as the underlying relation.</p>
+<p>These constructions avoid a direct dependence on lattice hardness, but their security is not simply the security of a hash function or block cipher. It also depends on the proof protocol, commitment mechanism, challenge distribution and transformation into a signature. Proof transcripts and repeated simulations can impose substantial communication and computation costs.</p>
+<h2>8. Comparing the alternatives by functionality</h2>
+<div class="table-wrapper"><table><thead><tr><th>Family</th><th>Main foundation</th><th>Representative functionality</th><th>Typical challenge</th></tr></thead><tbody><tr><td>Codes</td><td>Decoding sparse errors</td><td>KEMs</td><td>Key or ciphertext size</td></tr><tr><td>Hashes</td><td>Hash-function security</td><td>Signatures</td><td>Signature size or state</td></tr><tr><td>Multivariate</td><td>Structured polynomial systems</td><td>Signatures</td><td>Structural cryptanalysis</td></tr><tr><td>Isogenies</td><td>Isogeny and group-action problems</td><td>Key agreement, signatures</td><td>Assumption maturity and computation</td></tr><tr><td>MPC-in-the-Head</td><td>One-way relations and proof security</td><td>Signatures</td><td>Proof size and computation</td></tr><tr><td>Lattices</td><td>LWE, SIS and variants</td><td>KEMs, signatures, FHE</td><td>Parameter selection and correlated assumptions</td></tr></tbody></table></div>
+<p>This table describes representative strengths, not impossibility results. There are code-based signature proposals and other constructions outside the typical categories. Nor does a family label establish quantum resistance: each scheme requires its own security analysis.</p>
+<h2>9. Why advanced cryptographic functionality is harder to diversify</h2>
+<p>Fully homomorphic encryption requires more than a one-way operation or a trapdoor. Ciphertexts must support a sufficiently rich set of operations while preserving decryptability. In lattice-based schemes, the algebraic relationship between ciphertexts, secret keys and noise makes this possible. For example, a simplified RLWE ciphertext satisfies</p>
+\[c_0+c_1s=\Delta m+e\pmod q.\]
+<p>Addition preserves the form of this relation, while multiplication introduces higher powers of the secret and additional noise. Relinearisation, modulus management and bootstrapping provide mechanisms for controlling these effects. The underlying algebra is therefore a functional resource, not merely a means of reducing key size.</p>
+<p>Code-based encryption can support certain linear operations, but controlling errors through arbitrary nonlinear computations is a different challenge. Hash-based signatures deliberately rely on operations that are difficult to invert and do not naturally provide a public encrypted arithmetic interface. Neither observation constitutes an impossibility theorem for FHE under these assumptions.</p>
+<p>Historically, FHE has also been constructed using approximate greatest common divisors over the integers. This demonstrates that the syntax of polynomial-ring LWE is not indispensable, although such constructions can have connections to lattice attacks and do not necessarily provide independent practical security foundations. The question of efficient FHE under substantially different assumptions remains a compelling research direction.</p>
+<p>There is a further distinction between replacing FHE itself and diversifying the surrounding system. A lattice-based encrypted computation service could use hash-based signatures for authenticating software or code-based KEMs for transport security. Such a design reduces some dependencies but does not remove the lattice assumption protecting the encrypted data.</p>
+<h2>10. A research agenda for mathematical diversity</h2>
+<p>A meaningful diversification programme should first identify which assumptions are shared by the components of a system. This requires more than counting algorithms: it requires tracing security reductions, auxiliary information, concrete attack models and dependencies on common symmetric primitives.</p>
+<p>Second, comparisons should be application-specific. A large public key may be acceptable for a long-lived server identity but unacceptable for an ephemeral handshake. A large signature may be acceptable for occasional firmware updates but expensive in a high-frequency authentication protocol. Performance studies should report key generation, operation latency, memory and communication separately, using reproducible implementations and comparable security targets.</p>
+<p>Third, alternative assumptions deserve sustained cryptanalysis even when their current implementations are less competitive. The value of a credible fallback is greatest when it has been investigated before an emergency arises. Developing interoperable implementations and secure migration mechanisms is equally important.</p>
+<p>Finally, research on advanced functionality should ask which algebraic properties are essential and which are artefacts of existing constructions. Can encrypted computation, functional encryption or homomorphic authentication be realised efficiently using different mathematical mechanisms? Even partial progress, such as supporting restricted computation classes under alternative assumptions, could help clarify the boundaries of current techniques.</p>
+<h2>Conclusion</h2>
+<p>Lattice-based cryptography offers a remarkable combination of efficiency and functionality. Its success does not diminish the importance of other mathematical approaches. Code-based KEMs, hash-based signatures, multivariate constructions, isogenies and proof-based signatures each contribute different capabilities and different forms of security evidence.</p>
+<p>Cryptographic diversity should not be pursued by deploying immature constructions merely because their assumptions are different. It should be pursued through rigorous research, sustained cryptanalysis, credible standardisation and architectures capable of accommodating change.</p>
+<p>The most difficult challenge is not finding alternatives for every conventional public-key operation. It is extending mathematical diversity to the advanced cryptographic functionalities on which future privacy-preserving infrastructures may depend.</p>
+<h2>References</h2>
+<ol>
+<li>R. J. McEliece. A Public-Key Cryptosystem Based on Algebraic Coding Theory. 1978.</li>
+<li>E. Prange. The Use of Information Sets in Decoding Cyclic Codes. IRE Transactions on Information Theory, 1962.</li>
+<li><a href="https://classic.mceliece.org/">Classic McEliece: specification and supporting documentation.</a></li>
+<li><a href="https://pqc-hqc.org/">HQC: specification and supporting documentation.</a></li>
+<li>NIST. <a href="https://doi.org/10.6028/NIST.FIPS.203">FIPS 203: Module-Lattice-Based Key-Encapsulation Mechanism Standard.</a> 2024.</li>
+<li>NIST. <a href="https://doi.org/10.6028/NIST.FIPS.204">FIPS 204: Module-Lattice-Based Digital Signature Standard.</a> 2024.</li>
+<li>NIST. <a href="https://doi.org/10.6028/NIST.FIPS.205">FIPS 205: Stateless Hash-Based Digital Signature Standard.</a> 2024.</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc8391">RFC 8391: XMSS.</a> 2018; <a href="https://www.rfc-editor.org/rfc/rfc8554">RFC 8554: LMS.</a> 2019.</li>
+<li>W. Beullens. <a href="https://eprint.iacr.org/2022/214">Breaking Rainbow Takes a Weekend on a Laptop.</a> CRYPTO 2022.</li>
+<li>W. Castryck et al. <a href="https://eprint.iacr.org/2018/383">CSIDH: An Efficient Post-Quantum Commutative Group Action.</a> ASIACRYPT 2018.</li>
+<li>L. De Feo et al. SQISign: Compact Post-Quantum Signatures from Quaternions and Isogenies. ASIACRYPT 2020.</li>
+<li>Y. Ishai, E. Kushilevitz, R. Ostrovsky and A. Sahai. Zero-Knowledge from Secure Multiparty Computation. STOC 2007.</li>
+<li>M. Chase et al. Post-Quantum Zero-Knowledge and Signatures from Symmetric-Key Primitives. CCS 2017.</li>
+<li>M. van Dijk, C. Gentry, S. Halevi and V. Vaikuntanathan. Fully Homomorphic Encryption over the Integers. EUROCRYPT 2010.</li>
+</ol>
+
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

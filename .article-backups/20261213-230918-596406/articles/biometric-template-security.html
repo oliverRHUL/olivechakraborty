@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Your Password Can Be Changed. Your Face Cannot. | Olive Chakraborty</title>
+<meta content="An exploration of biometric permanence, template inversion, unlinkability, cancellable biometrics, fuzzy extractors and long-term cryptographic protection." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Intermediate" name="article-difficulty"/>
+<meta content="3" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="Biometrics,Template Protection,Cancellable Biometrics,Fuzzy Extractors,Unlinkability,FHE,Post-Quantum Cryptography" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>Your Password Can Be Changed. Your Face Cannot.</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>A compromised password can be replaced. A compromised biometric characteristic is much harder to replace. Although a person can enrol a new template, change a sensor or use a different recognition model, the physical characteristic underlying those representations remains substantially the same. This difference changes the way we should reason about the security of biometric databases.</p>
+<p>The objective is not merely to prevent today's database breach. It is to minimise the consequences of exposure over decades, across organisations and across successive generations of cryptographic technology.</p>
+<h2>1. A biometric template is not a password</h2>
+<p>A biometric system typically maps a sample \(x\) to a representation \(z=F(x)\), where \(F\) is a feature extractor. Authentication compares an enrolled representation with a fresh observation. Unlike password verification, the two observations are rarely identical: pose, sensor noise, ageing and other capture conditions introduce variation.</p>
+\[\operatorname{Accept}(z,z')=\mathbf 1[d(z,z')\leq\tau].\]
+<p>The threshold \(\tau\) trades false matches against false non-matches. A conventional cryptographic hash does not preserve this neighbourhood relation. Two nearby feature vectors generally have unrelated hash values. Consequently, simply replacing a template with its hash does not provide a practical general solution for noisy biometric matching.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Password</th><th>Biometric characteristic</th></tr></thead><tbody><tr><td>Replacement after exposure</td><td>Usually straightforward</td><td>Underlying characteristic difficult to replace</td></tr><tr><td>Repeated observation</td><td>Exact string</td><td>Noisy measurement</td></tr><tr><td>Verification</td><td>Exact equality</td><td>Similarity or error correction</td></tr><tr><td>Cross-service separation</td><td>Independent passwords possible</td><td>Requires deliberate template protection</td></tr></tbody></table></div>
+<h2>2. What does a stolen template reveal?</h2>
+<p>A feature vector is not necessarily a photograph, but neither is it necessarily anonymous. Depending on the model, an adversary may infer attributes, associate records with the same individual or reconstruct a sample that produces a similar representation. Reconstruction need not recover the original photograph pixel for pixel to threaten a recognition system.</p>
+<p>Conceptually, inversion seeks a plausible sample whose embedding is close to the exposed template:</p>
+\[\min_x d(F(x),z)+\lambda R(x).\]
+<p>Here \(R\) represents a prior or regularisation term. The feasibility of inversion depends on model access, representation, auxiliary information and the attacker's objective. Dimensionality reduction alone is not a proof of irreversibility. Conversely, a successful reconstruction experiment does not establish that every template format is equally vulnerable.</p>
+<h2>3. Cross-database linkability</h2>
+<p>Suppose two organisations store representations of the same person. Even without names, sufficiently compatible embeddings may enable records to be linked through similarity. This can undermine purpose limitation: data collected for one service may become useful for identifying a person in another.</p>
+<p>Using different database identifiers does not solve this problem if the biometric representations themselves remain comparable. Different feature extractors may reduce direct compatibility, but auxiliary data or learned mappings can sometimes restore it. Unlinkability should therefore be evaluated against an explicit adversary, including one who obtains multiple protected records and knows the protection algorithms.</p>
+<h2>4. Cancellable biometrics and revocable templates</h2>
+<p>Cancellable biometrics introduce an application-specific transformation before storing a reference. An abstract representation is</p>
+\[t_j=T_{k_j}(z),\]
+<p>where \(k_j\) denotes a service-specific transformation parameter. Following compromise, a service can replace its parameter and enrol a new protected reference. Ideally, records produced under different parameters cannot be linked, and the transformed reference does not permit recovery of the original biometric.</p>
+<p>These are separate requirements: recognition accuracy, irreversibility, unlinkability and renewability. A transformation that preserves distances perfectly may preserve more structure than desired. For example, an invertible orthogonal transformation preserves Euclidean distances but can be inverted by anyone who knows its matrix. It is not sufficient to call a transformation non-invertible without analysing the information available from auxiliary observations and multiple enrolments.</p>
+<p>Revoking a protected template is valuable, but it does not revoke a physical face or fingerprint. If the original representation was already exposed, a new transformation cannot erase that exposure.</p>
+<h2>5. Secure sketches and fuzzy extractors</h2>
+<p>Another approach is to derive stable cryptographic material from noisy observations. A secure sketch produces helper data that permits recovery of an enrolled value from a sufficiently close observation. A fuzzy extractor combines noise tolerance with extraction of a nearly uniform key.</p>
+\[(K,P)\leftarrow\operatorname{Gen}(w),\qquad K'=\operatorname{Rep}(w',P).\]
+<p>For observations within the supported distance, correctness requires \(K'=K\), except for any specified failure probability. Security requires the extracted key to be close to uniform even given the public helper data \(P\), under the assumed source distribution.</p>
+<p>A simple intuition comes from a binary linear code with parity-check matrix \(H\). The syndrome \(Hw\) can serve as helper information: given a noisy observation, syndrome decoding can identify a sufficiently small error. But the syndrome also reveals information about the original value. For a full-rank \(r\)-row matrix, it reveals at most \(r\) bits in the usual average conditional min-entropy accounting. This is a leakage bound, not a claim that real biometric sources contain enough entropy to produce a secure key.</p>
+<p>Practical systems must consider helper-data manipulation, repeated enrolment, nonuniform feature distributions and the suitability of the chosen distance metric. A fuzzy extractor designed for Hamming distance cannot simply be applied to arbitrary real-valued embeddings without a justified representation.</p>
+<h2>6. Biometric entropy is not cryptographic key length</h2>
+<p>A 512-dimensional vector stored with 32 bits per coordinate occupies 16,384 bits. This does not imply 16,384 bits of unpredictability. Coordinates may be correlated, and population structure or public photographs may provide substantial auxiliary information.</p>
+<p>For a discrete random variable \(W\), min-entropy is defined as</p>
+\[H_\infty(W)=-\log_2\max_w\Pr[W=w].\]
+<p>Security analysis must also account for what an adversary already knows. If the residual average conditional min-entropy after helper-data disclosure is \(m\), a standard seeded universal-hash extractor can produce roughly \(m-2\log_2(1/\varepsilon)\) bits with statistical error at most \(\varepsilon\), under the appropriate independence assumptions. For illustration, 100 bits of residual entropy and error \(2^{-20}\) yield a conservative output length of 60 bits. These numbers are hypothetical, not an estimate of facial biometric entropy.</p>
+<p>False match rates likewise cannot be interpreted directly as cryptographic key entropy. They describe a particular recognition experiment, not necessarily the success probability of an adaptive adversary with auxiliary information.</p>
+<h2>7. Homomorphic encryption and template protection</h2>
+<p>Homomorphic encryption offers a complementary protection mechanism. Instead of exposing a transformed template to the matching server, it enables evaluation of a similarity function on ciphertexts. An authorised recipient can receive a restricted decision rather than the reference itself.</p>
+<div class="table-wrapper"><table><thead><tr><th>Mechanism</th><th>Main objective</th><th>Residual concern</th></tr></thead><tbody><tr><td>Cancellable biometrics</td><td>Renewable, service-specific references</td><td>Transformation leakage and linkage</td></tr><tr><td>Fuzzy extractors</td><td>Stable keys from noisy observations</td><td>Source entropy and helper-data leakage</td></tr><tr><td>Homomorphic encryption</td><td>Confidential matching</td><td>Key compromise and output leakage</td></tr><tr><td>Threshold decryption</td><td>Distributed release authority</td><td>Collusion and release policy</td></tr></tbody></table></div>
+<p>These techniques need not compete. A system can use service-specific protected representations, encrypted matching and distributed decryption together. Their composition must nevertheless be analysed: exposing helper data, intermediate scores or decryption capabilities may undermine guarantees that hold for each component in isolation.</p>
+<h2>8. Protecting data against future cryptanalysis</h2>
+<p>Biometric databases are particularly relevant to the harvest-now, decrypt-later threat. An adversary can retain encrypted records today and attempt to decrypt them when algorithms, implementations or keys become vulnerable. Unlike short-lived session data, biometric information may retain identifying value for decades.</p>
+<p>Lattice-based FHE is a candidate for post-quantum confidential computation, but its security depends on concrete assumptions and parameters. A complete architecture must also protect key establishment, authentication, backups and administrative access. Migrating a database to new encryption parameters does not protect old ciphertext copies already obtained by an adversary.</p>
+<p>Cryptographic agility should include inventory, migration procedures, key destruction where appropriate, and a clear understanding of what historical exposure cannot be undone. Minimising retained data in the first place is a complementary defence against future cryptanalysis.</p>
+<h2>9. Privacy by design and data sovereignty</h2>
+<p>A privacy-preserving architecture should ask whether a service needs a raw sample, a reusable template, a similarity score or merely a verification decision. Each additional output expands the information available to the recipient. Local feature extraction, purpose-bound authorisation, restricted query access and distributed key management can reduce unnecessary exposure.</p>
+<p>Even a decision-only interface can leak information through repeated adaptive requests. Rate limits, authenticated capture, appropriate auditing and verification of the prescribed computation remain important. Cryptography cannot establish that an enrolment sample belongs to a claimed identity without trustworthy enrolment, nor can it by itself prevent misuse of an authorised output.</p>
+<h2>10. What should future biometric systems demonstrate?</h2>
+<p>Evaluation should extend beyond recognition accuracy. A protected template system should report its resistance to inversion and cross-service linkage under explicit adversarial assumptions, its behaviour after multiple renewals, and the impact of auxiliary information. Encrypted matching should additionally report concrete security parameters, key-management assumptions, output leakage and end-to-end costs.</p>
+<p>Open research questions include robust revocable representations for modern embeddings, composable security definitions for template protection and encrypted matching, and mechanisms for verifiable, purpose-bound result release. Long-term security requires considering how these mechanisms behave when organisations, models and cryptographic assumptions change.</p>
+<h2>Conclusion</h2>
+<p>The permanence of biometric characteristics makes prevention of exposure unusually important. Revocable templates can limit the consequences of some breaches, fuzzy extractors can address noisy key derivation, and homomorphic encryption can reduce exposure during matching. None can undo disclosure of the underlying characteristic. A responsible architecture must therefore treat data minimisation, unlinkability, controlled computation and long-term cryptographic protection as complementary objectives.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>A. K. Jain, K. Nandakumar and A. Nagar. Biometric Template Security. EURASIP Journal on Advances in Signal Processing, 2008.</li><li>N. K. Ratha, J. H. Connell and R. M. Bolle. Enhancing Security and Privacy in Biometrics-Based Authentication Systems. IBM Systems Journal, 2001.</li><li>Y. Dodis, R. Ostrovsky, L. Reyzin and A. Smith. Fuzzy Extractors: How to Generate Strong Keys from Biometrics and Other Noisy Data. SIAM Journal on Computing, 2008.</li><li>ISO/IEC 24745:2022. Information security, cybersecurity and privacy protection — Biometric information protection.</li><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li></ol>
+<p class="article-note">The views expressed here are personal. Mathematical examples are illustrative and do not constitute measured biometric security estimates.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>
