@@ -1,0 +1,276 @@
+/* =========================================
+   Shared website navigation
+   ========================================= */
+
+:root {
+    --nav-accent: #4f46e5;
+    --nav-text: #334155;
+    --nav-background: rgba(255, 255, 255, 0.97);
+    --nav-border: rgba(148, 163, 184, 0.22);
+}
+
+/* Main navigation */
+
+.site-navigation {
+    display: flex;
+    align-items: center;
+    font-family: inherit;
+}
+
+.site-navigation .menu-list {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.site-navigation .menu-item {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Main links and dropdown buttons */
+
+.site-navigation .menu-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 12px 0;
+    color: var(--nav-text);
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color 0.2s ease;
+}
+
+.site-navigation .menu-link:hover,
+.site-navigation .menu-link.is-active {
+    color: var(--nav-accent);
+}
+
+/* Active section underline */
+
+.site-navigation .menu-link.is-active::after {
+    content: "";
+    position: absolute;
+    bottom: 4px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--nav-accent);
+}
+
+/* Dropdown arrow */
+
+.site-navigation .dropdown-arrow {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    margin-top: -4px;
+    transition: transform 0.2s ease;
+}
+
+.site-navigation .menu-item.is-open .dropdown-arrow {
+    transform: rotate(225deg);
+}
+
+/* Dropdown panel */
+
+.site-navigation .dropdown-panel {
+    position: absolute;
+    top: 100%;
+    left: -16px;
+    min-width: 220px;
+    padding: 8px;
+    margin: 0;
+
+    background: var(--nav-background);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    border: 1px solid var(--nav-border);
+    border-radius: 12px;
+
+    box-shadow:
+        0 12px 30px rgba(15, 23, 42, 0.08),
+        0 3px 8px rgba(15, 23, 42, 0.04);
+
+    list-style: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transform: translateY(8px);
+
+    transition:
+        opacity 0.18s ease,
+        transform 0.18s ease,
+        visibility 0.18s ease;
+
+    z-index: 1000;
+}
+
+.site-navigation .menu-item.is-open .dropdown-panel {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.site-navigation .dropdown-panel li {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* Dropdown links */
+
+.site-navigation .dropdown-panel a {
+    display: block;
+    padding: 11px 14px;
+    border-radius: 7px;
+
+    color: var(--nav-text);
+    font-size: 0.9rem;
+    font-weight: 400;
+    text-decoration: none;
+    white-space: nowrap;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
+}
+
+.site-navigation .dropdown-panel a:hover,
+.site-navigation .dropdown-panel a.is-active {
+    background: rgba(79, 70, 229, 0.07);
+    color: var(--nav-accent);
+}
+
+/* Keyboard accessibility */
+
+.site-navigation button:focus-visible,
+.site-navigation a:focus-visible {
+    outline: 2px solid var(--nav-accent);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* Mobile hamburger button */
+
+.site-navigation .mobile-toggle {
+    display: none;
+    background: none;
+    border: none;
+    padding: 8px;
+    cursor: pointer;
+    color: var(--nav-text);
+}
+
+.site-navigation .mobile-toggle span {
+    display: block;
+    width: 24px;
+    height: 2px;
+    background: currentColor;
+    margin: 5px 0;
+    border-radius: 2px;
+}
+
+/* =========================================
+   Mobile navigation
+   ========================================= */
+
+@media (max-width: 900px) {
+
+    .site-navigation {
+        position: relative;
+    }
+
+    .site-navigation .mobile-toggle {
+        display: block;
+    }
+
+    .site-navigation .menu-list {
+        display: none;
+        position: absolute;
+        top: calc(100% + 12px);
+        right: 0;
+
+        width: min(320px, calc(100vw - 32px));
+        padding: 16px;
+
+        background: var(--nav-background);
+        border: 1px solid var(--nav-border);
+        border-radius: 12px;
+
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+
+        flex-direction: column;
+        align-items: stretch;
+        gap: 4px;
+
+        max-height: 75vh;
+        overflow-y: auto;
+        z-index: 1000;
+    }
+
+    .site-navigation.is-mobile-open .menu-list {
+        display: flex;
+    }
+
+    .site-navigation .menu-link {
+        width: 100%;
+        padding: 12px;
+        justify-content: space-between;
+        box-sizing: border-box;
+    }
+
+    .site-navigation .menu-link.is-active::after {
+        display: none;
+    }
+
+    .site-navigation .dropdown-panel {
+        position: static;
+        display: none;
+        min-width: 0;
+
+        margin-left: 12px;
+        padding: 4px 0 4px 8px;
+
+        border: none;
+        border-left: 2px solid var(--nav-border);
+        border-radius: 0;
+
+        background: transparent;
+        box-shadow: none;
+        transform: none;
+        backdrop-filter: none;
+    }
+
+    .site-navigation .menu-item.is-open .dropdown-panel {
+        display: block;
+    }
+
+    .site-navigation .dropdown-panel a {
+        white-space: normal;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .site-navigation * {
+        transition: none !important;
+    }
+}
