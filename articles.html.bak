@@ -69,6 +69,84 @@
 
         <div class="articles-grid">
 
+        <!-- The Rise and Fall of SIKE: Lessons for Post-Quantum Cryptography -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Post-Quantum Cryptography
+            </div>
+
+            <h3>
+                <a href="articles/rise-and-fall-of-sike.html">
+                    The Rise and Fall of SIKE: Lessons for Post-Quantum Cryptography
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                A mathematical exploration of SIDH, the collapse of SIKE, auxiliary torsion information and the lessons for post-quantum cryptographic design.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/rise-and-fall-of-sike.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
+        <!-- What Does 128-Bit Post-Quantum Security Really Mean? -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Post-Quantum Cryptography
+            </div>
+
+            <h3>
+                <a href="articles/128-bit-post-quantum-security.html">
+                    What Does 128-Bit Post-Quantum Security Really Mean?
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                A technical examination of security bits, quantum attack costs, NIST security categories, lattice reduction and the limitations of concrete security estimates.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/128-bit-post-quantum-security.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
         <!-- Hybrid Cryptography: Are Two Algorithms Better Than One? -->
 
         <article class="card article-card reveal">
