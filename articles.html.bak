@@ -69,6 +69,84 @@
 
         <div class="articles-grid">
 
+        <!-- Hybrid Cryptography: Are Two Algorithms Better Than One? -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Post-Quantum Cryptography
+            </div>
+
+            <h3>
+                <a href="articles/hybrid-cryptography.html">
+                    Hybrid Cryptography: Are Two Algorithms Better Than One?
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                An exploration of hybrid key establishment, robust cryptographic combiners, post-quantum migration, hybrid signatures and the limits of mathematical diversification.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/hybrid-cryptography.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
+        <!-- Understanding LWE, Ring-LWE and Module-LWE -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Post-Quantum Cryptography
+            </div>
+
+            <h3>
+                <a href="articles/understanding-lwe-ring-lwe-module-lwe.html">
+                    Understanding LWE, Ring-LWE and Module-LWE
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                A mathematical introduction to LWE, Ring-LWE and Module-LWE, with worked examples, security foundations, ML-KEM and homomorphic encryption.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/understanding-lwe-ring-lwe-module-lwe.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
         <!-- Are We Relying Too Much on Lattice-Based Cryptography? -->
 
         <article class="card article-card reveal">
