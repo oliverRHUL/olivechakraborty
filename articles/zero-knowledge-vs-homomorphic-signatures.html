@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Zero-Knowledge Proofs vs Homomorphic Signatures | Olive Chakraborty</title>
+<meta content="A mathematical comparison of proof systems and homomorphic signatures for encrypted computation, covering soundness, unforgeability, non-native arithmetic, recursion and post-quantum security." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Integrity &amp; Verifiable Computation" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="3" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="Zero-Knowledge Proofs,Homomorphic Signatures,SNARKs,STARKs,FHE,Verifiable Computation,Recursive Proofs" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>Zero-Knowledge Proofs vs Homomorphic Signatures</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>Suppose a cloud service receives encrypted records and is asked to compute a statistical result. Fully homomorphic encryption (FHE) protects the records during evaluation, but the service may return an unrelated ciphertext. How can the recipient establish that the result is legitimate without repeating the entire computation?</p>
+<p>Two families of cryptographic tools offer compelling answers: proofs of computation and homomorphic signatures. Both can provide evidence about outsourced arithmetic, yet they start from different security questions. A proof establishes that a statement satisfies a relation; a homomorphic signature establishes that a result is justified by authenticated inputs and a labelled program. Zero knowledge is an additional property of a proof, not a synonym for computational integrity.</p>
+<h2>1. Two different mathematical interfaces</h2>
+<p>Consider a relation \(R(x,w)\), where \(x\) is a public statement and \(w\) is a witness. A non-interactive proof system has a prover and verifier, with setup depending on the construction:</p>
+\[ \pi\leftarrow\operatorname{Prove}(pp,x,w),\qquad \operatorname{Verify}(pp,x,\pi)\in\{0,1\}. \]
+<p>Completeness requires honest proofs of valid statements to be accepted. Soundness prevents an adversary from proving false statements, except with negligible or explicitly bounded probability. An argument of knowledge additionally requires an appropriate extraction property. Zero knowledge requires that the verifier's view can be simulated without the witness, under the relevant security model.</p>
+<p>A homomorphic signature instead begins with authenticated inputs. For a dataset identifier \(\tau\), input labels \(\ell_i\) and messages \(m_i\), write</p>
+\[ \sigma_i\leftarrow\operatorname{Sign}(sk,\tau,\ell_i,m_i). \]
+\[ \sigma_f\leftarrow\operatorname{Eval}(ek,f,\{(m_i,\sigma_i)\}_i). \]
+\[ \operatorname{Verify}(vk,\tau,P,y,\sigma_f)\in\{0,1\}, \]
+<p>where \(P=(f,\ell_1,\ldots,\ell_n)\) and \(y=f(m_1,\ldots,m_n)\). Interfaces vary across constructions. The evaluator can derive a signature without the signing key, but should not authenticate an incorrect result for the expected labelled program. Unlike a general proof system, the signature explicitly relies on a signing authority that establishes input provenance.</p>
+<h2>2. Soundness versus homomorphic unforgeability</h2>
+<p>For a proof, the fundamental soundness failure is acceptance of a statement outside the language \(L_R=\{x:\exists w, R(x,w)=1\}\). For a homomorphic signature, a representative forgery is acceptance of \(y^*\ne f(m_1,\ldots,m_n)\) for a program whose inputs were previously authenticated. Full definitions also address fresh labels, datasets and adaptive queries.</p>
+<p>Neither guarantee automatically establishes that the application requested the correct program. If an evaluator proves a multiplication when the client requested an addition, the proof may be mathematically valid. Likewise, a valid homomorphic signature for multiplication is not evidence of addition. The verifier must bind the expected function, input identities, parameters and execution context to the verification statement.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Proof systems</th><th>Homomorphic signatures</th></tr></thead><tbody><tr><td>Primary guarantee</td><td>Validity of a relation</td><td>Authenticity of a derived result</td></tr><tr><td>Input provenance</td><td>Must be encoded or otherwise established</td><td>Established through initial signatures and labels</td></tr><tr><td>Witness privacy</td><td>Available with zero knowledge</td><td>Not inherent</td></tr><tr><td>Function support</td><td>Depends on relation representation</td><td>Depends on admissible function class</td></tr><tr><td>Public verification</td><td>Available in many constructions</td><td>Core signature functionality</td></tr></tbody></table></div>
+<h2>3. What exactly should a proof of FHE establish?</h2>
+<p>Let \(C=(c_1,\ldots,c_n)\) be encrypted inputs and let \(evk\) denote evaluation keys. A ciphertext-level statement may assert</p>
+\[ c_{out}=\operatorname{Eval}_{evk}(f,C;r), \]
+<p>where \(r\) represents any evaluation randomness. A witness may contain the intermediate ciphertexts, decomposition digits and arithmetic trace. The public statement must bind the inputs, output, evaluation keys and prescribed circuit, either directly or through suitable commitments.</p>
+<p>This does not require the prover to know the plaintexts or the secret key. The evaluation trace consists of operations on ciphertext representations. Consequently, zero knowledge may be unnecessary when every part of that trace is already public or derivable from public information. It becomes relevant when the relation includes private inputs, confidential model parameters or hidden intermediate information. Even then, the public statement itself must be designed to avoid unwanted disclosure.</p>
+<p>A different statement could assert that an output decrypts to the correct plaintext function. Such a statement requires a different witness or verification mechanism, and must bind the encryption key and plaintext semantics. Proving an exact evaluation trace and proving a semantic property are not interchangeable, especially for approximate arithmetic.</p>
+<h2>4. SNARKs, STARKs and the cost of arithmetic representation</h2>
+<p>SNARKs are succinct non-interactive arguments of knowledge; STARKs are scalable transparent arguments of knowledge. Neither acronym alone guarantees zero knowledge. Pairing-based SNARKs such as Groth16 offer very short proofs and inexpensive verification, but require a structured setup and rely on assumptions that are not post-quantum secure. STARK-style systems typically use algebraic execution traces, polynomial commitments based on low-degree testing and hash functions. They avoid a structured trusted setup, although their proofs are often larger.</p>
+<p>For FHE, the important question is not merely how many high-level ciphertext multiplications occur. It is how those multiplications translate into the proof system's native arithmetic. A ring operation in \(R_Q=\mathbb Z_Q[X]/(X^N+1)\) may require many field operations, range checks and representation conversions. Number theoretic transforms can improve the implementation, but their correctness must also be captured by the relation if they are part of the trace.</p>
+<h2>5. Non-native arithmetic: a concrete example</h2>
+<p>Suppose an FHE coefficient multiplication computes \(z=ab\bmod Q\), while the proof system works over a prime field \(\mathbb F_p\). One can introduce an integer quotient \(k\) and enforce</p>
+\[ ab=z+kQ,\qquad 0\leq a,b,z&lt;Q. \]
+<p>Checking only the equality modulo \(p\) is insufficient when the integer quantities can wrap around that field. A malicious witness may satisfy the field equation without satisfying the intended integer equation. Range constraints and a representation that prevents undetected wraparound are therefore essential.</p>
+<p>For a large modulus, coefficients can be represented in limbs of base \(B\):</p>
+\[ a=\sum_{i=0}^{t-1}a_iB^i,\qquad 0\leq a_i&lt;B. \]
+<p>Multiplication is then checked through limb products and carry relations. Each local constraint must have bounds compatible with the native field. Choosing smaller limbs reduces the magnitude of local arithmetic but increases the number of constraints. An RNS representation can offer a different tradeoff by exploiting the smaller prime factors already used in many FHE implementations.</p>
+<p>This is why a fast FHE implementation need not yield a fast proof implementation. The prover pays for the representation of the computation, not simply its abstract operation count.</p>
+<h2>6. Homomorphic signatures: exploiting algebraic structure</h2>
+<p>Homomorphic signatures can sometimes follow the native arithmetic more directly. For linear computations, an illustrative relation is \(A\sigma_i=u_i+Bm_i\pmod q\). Given public coefficients \(a_i\), the evaluator forms \(\sigma_f=\sum_i a_i\sigma_i\), and the verifier checks the corresponding linear relation together with a norm bound.</p>
+<p>This is algebraic intuition, not a complete secure construction. Nonlinear signatures require additional machinery, such as homomorphic trapdoor functions. Leveled lattice-based signatures support bounded-depth circuits with parameters chosen to accommodate authentication growth. A direct ciphertext authentication mechanism must additionally account for gadget decomposition, key switching, modulus changes and rounding.</p>
+<p>The potential advantage is that authentication can evolve locally as the ciphertext computation proceeds. The limitation is that a convenient algebraic relation may not support every transformation of the underlying FHE scheme. Matching the message space, modulus and admissible operations is a central design challenge rather than an automatic consequence of homomorphism.</p>
+<h2>7. Succinctness, compactness and preprocessing</h2>
+<p>A short proof and a short signature do not necessarily imply equally fast verification. For a proof, the verifier may still need to read a large public input or validate a commitment. For a homomorphic signature, computing the program-dependent verification target can itself be expensive. Preprocessing a fixed function may reduce the online cost, but that work must be included when comparing workloads.</p>
+<p>Let \(T_E\) be the time of ordinary FHE evaluation. A useful comparison separates the extra prover or authentication cost from the verification cost:</p>
+\[ T_{\mathrm{proof}}=T_E+T_P,\qquad T_{\mathrm{auth}}=T_E+T_A. \]
+<p>These expressions are accounting models, not universal performance laws: implementations may share intermediate work. A meaningful benchmark should also report setup time, peak memory, proof or signature size, public parameter size and the number of evaluations over which preprocessing is amortised.</p>
+<div class="table-wrapper"><table><thead><tr><th>Workload</th><th>Promising approach</th><th>Reason to investigate</th></tr></thead><tbody><tr><td>Repeated linear aggregation</td><td>Linear homomorphic authentication</td><td>Native algebra and reusable input authentication</td></tr><tr><td>Complex heterogeneous execution</td><td>General proof system</td><td>Flexible relation and constraint representation</td></tr><tr><td>Fixed bounded-depth arithmetic</td><td>Leveled signatures or specialised proofs</td><td>Potential for circuit-specific optimisation</td></tr><tr><td>Long evolving computation</td><td>Recursive proofs or incremental authentication</td><td>Evidence can be updated across stages</td></tr></tbody></table></div>
+<h2>8. Recursion and incremental verification</h2>
+<p>Recursive proofs allow a new proof to attest to the validity of a previous proof and an additional computational step. For a state transition \(s_{i+1}=F(s_i)\), the recursive relation checks the preceding proof and binds the new state to the prescribed transition. A final proof can then represent many steps without requiring the verifier to inspect every intermediate proof.</p>
+<p>Constant-size final evidence or verification independent of the number of steps is possible in suitable recursive architectures, but is not guaranteed merely by using recursion. Public input size, security parameters, the recursive verifier circuit and the final compression mechanism matter. The prover still performs work for the underlying computation and recursive checks.</p>
+<p>Homomorphic signatures offer a different form of incremental evidence: the evaluator derives authentication objects through supported operations. However, authentication norm growth, depth limits and program-dependent verification costs may prevent indefinite evaluation. Both approaches therefore require explicit analysis of how evidence evolves with computational depth.</p>
+<h2>9. Post-quantum security and hybrid architectures</h2>
+<p>Pairing-based proof systems are not suitable as the sole long-term post-quantum integrity mechanism. Hash-based transparent proofs and lattice-based homomorphic signatures offer plausible post-quantum alternatives, subject to their precise assumptions, parameters and security models. In particular, classical random-oracle security does not automatically imply quantum random-oracle security. The security of a combined FHE and verification system must account for both components.</p>
+<p>Hybrid designs may be attractive. For example, signatures can bind the original encrypted inputs, a proof can establish correct evaluation relative to those inputs, and a distributed decryption service can release only a verified result. Alternatively, homomorphic authentication can cover frequent native arithmetic while proofs certify occasional representation changes. Such a design must bind the same ciphertexts and context across both mechanisms; otherwise a valid proof about one object could be combined with valid authentication of another.</p>
+<h2>10. Which approach should we choose?</h2>
+<p>The decision begins with the intended verification statement. If the application needs a flexible proof of an arbitrary execution trace, a general proof system is a natural starting point. If the computation is repeatedly performed on authenticated data and its operations match a homomorphic signature's algebra, native authentication deserves serious consideration. If witness privacy is essential, it must be explicitly provided rather than inferred from either FHE or signatures.</p>
+<p>For encrypted biometric verification, for example, proving that a distance was correctly evaluated is not sufficient if the policy permits disclosure only of a threshold decision. The verified program must include the threshold computation and the release mechanism must enforce that policy. Neither proof soundness nor signature unforgeability prevents leakage through repeated authorised queries.</p>
+<h2>Conclusion</h2>
+<p>Zero-knowledge proofs and homomorphic signatures are complementary tools rather than competing names for the same functionality. Proof systems provide a flexible language for computational statements; homomorphic signatures provide a mechanism for deriving authenticity from previously authenticated data. Their relative efficiency depends on the arithmetic representation, trust model, workload and security objectives. For FHE, a particularly important research question is how much of the actual ciphertext computation can be authenticated natively, and when a general proof is the more appropriate tool.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>J. Groth. On the Size of Pairing-Based Non-interactive Arguments. EUROCRYPT, 2016.</li><li>E. Ben-Sasson et al. Scalable, Transparent, and Post-Quantum Secure Computational Integrity. IACR ePrint 2018/046.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>D. Boneh and D. M. Freeman. Homomorphic Signatures for Polynomial Functions. EUROCRYPT, 2011.</li><li>A. Kothapalli, S. Setty and I. Tzialla. Nova: Recursive Zero-Knowledge Arguments from Folding Schemes. CRYPTO, 2022.</li><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li></ol>
+<p class="article-note">The views expressed here are personal. Illustrative relations are not complete secure constructions; performance comparisons are qualitative rather than measured benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>

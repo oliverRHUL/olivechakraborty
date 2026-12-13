@@ -148,6 +148,27 @@
     "readingTime": 10
   },
   {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 4,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "Integrity",
+      "Ciphertext Authentication",
+      "Key Switching",
+      "Rescaling",
+      "Bootstrapping",
+      "Verifiable Computation"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "The Missing Piece in Fully Homomorphic Encryption: Integrity",
+    "description": "A technical exploration of native FHE ciphertext authentication, gadget decomposition, relinearisation, modulus transitions, bootstrapping and integrity security definitions.",
+    "url": "articles/fhe-native-integrity.html",
+    "readingTime": 8
+  },
+  {
     "category": "Homomorphic Encryption",
     "type": "Technical Deep Dive",
     "difficulty": "Intermediate",
@@ -299,5 +320,46 @@
     "description": "A mathematical introduction to LWE, Ring-LWE and Module-LWE, with worked examples, security foundations, ML-KEM and homomorphic encryption.",
     "url": "articles/understanding-lwe-ring-lwe-module-lwe.html",
     "readingTime": 12
+  },
+  {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 5,
+    "date": "2026-12-13",
+    "tags": [
+      "CKKS",
+      "Approximate Arithmetic",
+      "Homomorphic Authentication",
+      "Error Analysis",
+      "Verifiable Computation",
+      "Unforgeability"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Can Approximate Computation Be Cryptographically Verified?",
+    "description": "A mathematical exploration of CKKS error propagation, numerical tolerances, approximate unforgeability and cryptographic verification of approximate computation.",
+    "url": "articles/verifying-approximate-computation.html",
+    "readingTime": 8
+  },
+  {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 3,
+    "date": "2026-12-13",
+    "tags": [
+      "Zero-Knowledge Proofs",
+      "Homomorphic Signatures",
+      "SNARKs",
+      "STARKs",
+      "FHE",
+      "Verifiable Computation",
+      "Recursive Proofs"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Zero-Knowledge Proofs vs Homomorphic Signatures",
+    "description": "A mathematical comparison of proof systems and homomorphic signatures for encrypted computation, covering soundness, unforgeability, non-native arithmetic, recursion and post-quantum security.",
+    "url": "articles/zero-knowledge-vs-homomorphic-signatures.html",
+    "readingTime": 9
   }
 ]
