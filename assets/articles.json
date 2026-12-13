@@ -91,6 +91,26 @@
     "category": "Homomorphic Encryption",
     "type": "Technical Deep Dive",
     "difficulty": "Advanced",
+    "order": 7,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "Key Management",
+      "Threshold FHE",
+      "Multi-Key FHE",
+      "Key Switching",
+      "Distributed Key Generation"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "The Hidden Challenge of Key Management in Homomorphic Encryption",
+    "description": "A technical exploration of FHE key management, threshold decryption, multi-key computation, key switching and authorised result disclosure.",
+    "url": "articles/fhe-key-management.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
     "order": 6,
     "date": "2026-12-13",
     "tags": [
@@ -122,6 +142,25 @@
     "title": "Is Fully Homomorphic Encryption Really Practical Today?",
     "description": "A critical examination of FHE practicality, including ciphertext expansion, batching, circuit depth, bootstrapping, hardware acceleration and end-to-end benchmarking.",
     "url": "articles/fhe-practicality.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 1,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "Verifiable Computation",
+      "Integrity",
+      "Homomorphic Authentication",
+      "Zero-Knowledge Proofs"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Homomorphic Encryption Protects Privacy. But Who Guarantees Correctness?",
+    "description": "Why confidentiality and honest evaluation correctness do not guarantee integrity in outsourced encrypted computation, and how proofs and homomorphic authentication address the gap.",
+    "url": "articles/fhe-privacy-and-correctness.html",
     "readingTime": 10
   },
   {

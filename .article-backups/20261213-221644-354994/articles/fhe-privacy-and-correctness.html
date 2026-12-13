@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Homomorphic Encryption Protects Privacy. But Who Guarantees Correctness? | Olive Chakraborty</title>
+<meta name="description" content="Why confidentiality and honest evaluation correctness do not guarantee integrity in outsourced encrypted computation, and how proofs and homomorphic authentication address the gap.">
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta name="article-category" content="Integrity &amp; Verifiable Computation">
+<meta name="article-type" content="Technical Deep Dive">
+<meta name="article-difficulty" content="Intermediate">
+<meta name="article-order" content="1">
+<meta name="article-date" content="2026-12-13">
+<meta name="article-tags" content="FHE,Verifiable Computation,Integrity,Homomorphic Authentication,Zero-Knowledge Proofs">
+<meta name="article-author" content="Olive Chakraborty">
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>Homomorphic Encryption Protects Privacy. But Who Guarantees Correctness?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Consider a hospital that outsources the evaluation of a diagnostic model to a cloud provider. Patient records are encrypted before they leave the hospital, and the provider evaluates the model using fully homomorphic encryption (FHE). The hospital decrypts the returned ciphertext and obtains a plausible diagnostic score. But how does it know that the provider actually evaluated the requested model? Perhaps the provider used an outdated model, skipped an expensive layer, or simply returned an encryption of a constant.</p>
+<p>None of these behaviours necessarily breaks the confidentiality of the encryption scheme. Yet each can undermine the application. This distinction is central to understanding the security of outsourced computation: protecting information from disclosure is not the same as protecting the computation from manipulation.</p>
+<h2>1. What does FHE actually guarantee?</h2>
+<p>Let an FHE scheme provide algorithms for key generation, encryption, evaluation and decryption. For an admissible function \(f\), its correctness property can be expressed as</p>
+\[ \Pr[\operatorname{Dec}_{sk}(\operatorname{Eval}_{evk}(f,c_1,\ldots,c_n))=f(m_1,\ldots,m_n)]\geq 1-\varepsilon, \]
+<p>where the ciphertexts are honestly generated encryptions of the messages, and the probability is over the relevant algorithmic randomness. The error probability is understood relative to the supported parameters and circuit class. For approximate schemes, equality must instead be replaced by a suitable numerical accuracy condition.</p>
+<p>The crucial qualification is that the evaluation algorithm is executed as specified. Correctness is a property of the cryptographic algorithms, not evidence that an external party executed them. It says what happens when the prescribed procedure is followed; it does not establish that the procedure was followed.</p>
+<p>Confidentiality, typically formulated through indistinguishability under chosen-plaintext attack, addresses a different question. An adversary should not be able to distinguish encryptions of two chosen messages with significant advantage, given the public information permitted by the security model. Neither this property nor ordinary correctness supplies a mechanism for checking an outsourced result.</p>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Question answered</th><th>Ordinary FHE guarantee?</th></tr></thead><tbody><tr><td>Confidentiality</td><td>Can the evaluator learn the inputs?</td><td>Yes, under its security assumptions</td></tr><tr><td>Algorithmic correctness</td><td>Does honest evaluation decrypt correctly?</td><td>Yes, within supported parameters</td></tr><tr><td>Input authenticity</td><td>Were the inputs supplied by the intended sources?</td><td>No</td></tr><tr><td>Evaluation integrity</td><td>Does the result correspond to the prescribed computation?</td><td>No</td></tr><tr><td>Availability</td><td>Will the service return a result?</td><td>No</td></tr></tbody></table></div>
+<h2>2. Malleability is a feature, not a defect</h2>
+<p>Conventional authenticated encryption is designed to reject unauthorised ciphertext modifications. Homomorphic encryption deliberately permits certain transformations without knowledge of the secret key. If an evaluator receives an encryption of \(m\), it may produce an encryption of \(m+1\) by using the public evaluation procedure. This is exactly the functionality that makes FHE useful.</p>
+<p>Consequently, conventional ciphertext integrity, in which producing any new accepted ciphertext is considered a forgery, cannot simply be imposed on an unrestricted homomorphic interface. A meaningful integrity definition must distinguish permitted transformations from unauthorised ones.</p>
+<p>Suppose the requested function is \(f(x)=x^2+3x\). For an encrypted input \(c\), the evaluator could instead return</p>
+\[ c'=\operatorname{Eval}_{evk}(g,c),\qquad g(x)=x^2+3x+1. \]
+<p>Both results can be perfectly valid ciphertexts. Decryption may succeed in both cases, even though the second computation is not the one requested. Checking ciphertext dimensions, modulus levels or noise budgets cannot generally distinguish the two. These checks concern representation and decryptability rather than the semantics of the computation.</p>
+<h2>3. The adversarial model matters</h2>
+<p>A semi-honest evaluator follows the protocol but attempts to infer additional information from its view. A malicious evaluator may deviate arbitrarily. FHE confidentiality can protect messages against an evaluator that performs arbitrary local computations, but that does not mean a complete protocol using FHE is secure against malicious participants. In particular, subsequent interactions with a decryption service can introduce additional leakage.</p>
+<p>There are also non-adversarial reasons for incorrect results: software bugs, incompatible parameter sets, stale model versions, corrupted storage and errors in numerical encoding. Cryptographic verification can detect some of these failures if the verification statement covers them. It cannot establish that the original application specification was appropriate. A proof of correct execution of a flawed model remains a proof of execution of a flawed model.</p>
+<p>A useful threat model identifies who chooses the inputs, who specifies the function, who holds the decryption key and who verifies the result. It also identifies which parties may collude and whether the verifier has access to the original ciphertexts. These choices determine the meaning and cost of integrity.</p>
+<h2>4. Defining the statement to be verified</h2>
+<p>Suppose the verifier has authenticated commitments to input ciphertexts \(c_1,\ldots,c_n\), a description of the intended circuit \(f\), and a commitment to the evaluation parameters. A strong form of ciphertext-level verification would establish a relation such as</p>
+\[ c_{\mathrm{out}}=\operatorname{Eval}_{evk}(f,c_1,\ldots,c_n;r), \]
+<p>for permitted evaluation randomness \(r\). For deterministic evaluation the randomness can be omitted. In practice the relation must specify the actual algorithm, including its representation conversions, rounding conventions and auxiliary keys. A high-level arithmetic expression alone may not uniquely determine the output ciphertext.</p>
+<p>Another possible objective is semantic correctness: the decrypted result equals the intended function of the decrypted inputs. This is weaker than establishing a particular ciphertext execution trace, because many different ciphertexts can encrypt the same result. It may nevertheless be sufficient for the application. Proving this relation without revealing the secret key or messages requires an appropriate protocol and cannot be inferred merely from the existence of an encryption algorithm.</p>
+<p>For approximate computation, semantic correctness might require a bound of the form</p>
+\[ \|\operatorname{Decode}(\operatorname{Dec}_{sk}(c_{\mathrm{out}}))-f(z)\|\leq \delta. \]
+<p>Here the intended real-valued input \(z\), norm and tolerance must be specified. The bound must account for encoding, arithmetic and cryptographic errors. An exact proof of ciphertext evaluation does not by itself prove this numerical inequality.</p>
+<h2>5. What should soundness mean?</h2>
+<p>A simplified verification interface accepts a public context \(\mathsf{ctx}\), a result ciphertext and an authentication object or proof \(\pi\). Let \(\mathcal R\) denote the chosen correctness relation. An informal soundness requirement is</p>
+\[ \Pr[\operatorname{Verify}(\mathsf{ctx},c^*,\pi^*)=1\ \land\ (\mathsf{ctx},c^*)\notin\mathcal R]\leq\operatorname{negl}(\lambda). \]
+<p>This expression is a design objective, not a complete security experiment. A formal definition must specify setup, adversarial access to signing or proving services, adaptive input selection, corruptions and the source of the probability. For homomorphic authentication, the definition must additionally capture the difference between a legitimately derived authentication object and a forgery.</p>
+<p>The context is essential. A correct result from yesterday's dataset may be wrong for today's request. A valid proof for a different circuit or key must not be accepted as evidence for the current computation. Dataset identifiers, input labels, function identifiers, key versions and freshness information can all be necessary parts of the authenticated statement.</p>
+<h2>6. Three approaches to verifying outsourced computation</h2>
+<p>The simplest approach is recomputation. A verifier that possesses the inputs and evaluation keys can execute the same deterministic algorithm and compare outputs. This can be valuable for testing, but it sacrifices much of the computational benefit of outsourcing. Randomised evaluation requires a different comparison criterion or control of the randomness.</p>
+<p>A second approach uses proofs of computation. The evaluator supplies evidence that a specified relation holds. Succinct proof systems can reduce verification cost relative to executing the entire circuit. Zero knowledge is an additional property that may hide witness information; it is not synonymous with soundness or succinctness. When all inputs and the trace are already public ciphertexts, zero knowledge may not be necessary for input confidentiality, although it can still protect other private information.</p>
+<p>A third approach uses homomorphic authentication. An authorised party authenticates inputs, and the evaluator transforms the authentication objects alongside the computation. Verification binds the result to a labelled function of authenticated inputs. Homomorphic signatures can support public verification, whereas homomorphic message authentication codes typically require secret verification information. The supported function class and the authenticated domain are construction-specific.</p>
+<div class="table-wrapper"><table><thead><tr><th>Approach</th><th>Evidence</th><th>Principal trade-off</th></tr></thead><tbody><tr><td>Recomputation</td><td>Independent execution</td><td>High verification cost</td></tr><tr><td>Proof of computation</td><td>Proof of a specified relation</td><td>Prover overhead and circuit representation</td></tr><tr><td>Homomorphic signature</td><td>Derived public authentication object</td><td>Supported operations and security assumptions</td></tr><tr><td>Homomorphic MAC</td><td>Derived secret-key authentication tag</td><td>Restricted verification authority</td></tr></tbody></table></div>
+<p>These approaches are not mutually exclusive. An authentication mechanism may bind input provenance while a proof establishes correct execution. The resulting protocol must specify how both guarantees compose.</p>
+<h2>7. Authenticating plaintexts versus authenticating ciphertexts</h2>
+<p>Consider a signature that authenticates the plaintext \(m\). A homomorphic signature may permit the derivation of a signature on \(f(m)\). This can establish the authenticity of a computed plaintext result when the verification procedure has the required information. However, it does not automatically authenticate the particular ciphertext representation used during FHE evaluation.</p>
+<p>Conversely, authenticating a ciphertext binds its representation, not necessarily the identity or meaning of its encrypted message. A trusted data source may sign a ciphertext that contains an incorrectly encoded measurement. A perfectly valid signature cannot repair that error.</p>
+<p>Direct ciphertext authentication is particularly interesting when a verifier must check a result before any decryption occurs. The authenticated computation must then cover operations that do not correspond directly to plaintext arithmetic, such as relinearisation, modulus switching, gadget decomposition and bootstrapping. Supporting these transformations efficiently is a distinct research problem.</p>
+<h2>8. A concrete example: encrypted biometric verification</h2>
+<p>Suppose two organisations compare biometric feature vectors using an encrypted squared Euclidean distance:</p>
+\[ D(a,b)=\|a\|^2+\|b\|^2-2\langle a,b\rangle. \]
+<p>The intended released result is the Boolean decision \(r=\mathbf 1[D(a,b)\leq\tau]\), for an authorised threshold \(\tau\). A malicious evaluator could use a different threshold, substitute an input ciphertext or return an encryption of one. All of these actions could preserve input confidentiality while invalidating the verification decision.</p>
+<p>A meaningful verification statement should bind both authenticated input identifiers, the distance function, the threshold, the encoding convention and the final decision computation. If the norms were precomputed, their consistency with the corresponding vectors must be established by the trusted input preparation process or an additional proof. Merely verifying the inner product is insufficient.</p>
+<p>Even a correct decision can leak information through repeated queries. Integrity does not eliminate the need for query authorisation, output minimisation and a suitable privacy analysis. Likewise, the correctness of a biometric comparison does not establish the correctness of the original biometric capture.</p>
+<h2>9. Verification before decryption</h2>
+<p>In a distributed architecture, a result recipient may be authorised to learn only the output of a specific computation. Giving that recipient unrestricted decryption capability undermines the intended policy. A threshold decryption service can instead require evidence that the requested ciphertext represents an authorised result before releasing partial decryptions.</p>
+<p>This design requires the verification statement to bind the exact ciphertext being released. Otherwise a valid proof for one result might be presented alongside a different ciphertext. It also requires protection against replay, malicious partial decryption and adaptive requests. Verification is therefore one component of a broader release protocol, not a substitute for secure key management.</p>
+<h2>10. What makes integrity practical?</h2>
+<p>The relevant performance metric is the cost of the entire verified computation. A useful evaluation reports the time and memory required for encrypted evaluation, proof or tag generation, verification, setup and communication. It should distinguish per-request costs from amortised preprocessing and state whether verification requires the original input ciphertexts.</p>
+<p>For lattice-based FHE, an additional challenge is the mismatch between the arithmetic used by encryption and the arithmetic supported by many proof systems. Large coefficient moduli, RNS conversions and rounding operations can require non-native arithmetic and range constraints. Homomorphic authentication may avoid some proof-generation costs but introduces its own constraints on supported operations, authentication sizes and noise or norm growth.</p>
+<p>There is no universal best approach. A small fixed linear computation, a deep approximate numerical model and a programmable bootstrapping circuit present very different verification problems. The appropriate design depends on the desired statement, the trust model and the workload.</p>
+<h2>Conclusion</h2>
+<p>FHE makes confidential outsourced computation possible. It does not automatically establish that the computation is correct, that its inputs are authentic or that its output is authorised. These properties must be explicitly designed and analysed.</p>
+<p>The next generation of encrypted computation systems will need to treat integrity as a first-class requirement alongside confidentiality. The question is not simply whether we can compute on encrypted data, but whether we can establish what was computed, on whose data, under which policy, and with what guarantees.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>R. Gennaro, C. Gentry and B. Parno. Non-interactive Verifiable Computing: Outsourcing Computation to Untrusted Workers. CRYPTO, 2010.</li><li>D. Boneh and D. M. Freeman. Homomorphic Signatures for Polynomial Functions. EUROCRYPT, 2011.</li><li>D. Catalano and D. Fiore. Practical Homomorphic MACs for Arithmetic Circuits. EUROCRYPT, 2013.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li><li>J. Groth. On the Size of Pairing-Based Non-interactive Arguments. EUROCRYPT, 2016.</li></ol>
+<p class="article-note">The views expressed here are personal. The simplified security relations illustrate design objectives rather than complete security definitions or unpublished constructions.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

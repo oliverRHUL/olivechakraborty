@@ -1,0 +1,244 @@
+[
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 4,
+    "date": "2026-12",
+    "tags": [
+      "PQC",
+      "Security Estimation"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "What Does 128-Bit Post-Quantum Security Really Mean?",
+    "description": "A technical examination of security bits, quantum attack costs, NIST security categories, lattice reduction and the limitations of concrete security estimates.",
+    "url": "articles/128-bit-post-quantum-security.html",
+    "readingTime": 12
+  },
+  {
+    "category": "AI & Cryptography",
+    "type": "Research Perspective",
+    "difficulty": "Intermediate",
+    "order": 1,
+    "date": "2026-12-13",
+    "tags": [
+      "AI",
+      "Cryptanalysis"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Has AI Broken Cryptography? Understanding Anthropic’s Recent Discoveries",
+    "description": "Can artificial intelligence discover mathematical weaknesses in cryptographic algorithms? Recent research released by Anthropic makes this question particularly relevant. But a theoretical…",
+    "url": "articles/anthropic-cryptanalysis.html",
+    "readingTime": 2
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 6,
+    "date": "2026-12",
+    "tags": [
+      "PQC",
+      "Code-Based Cryptography",
+      "Hash-Based Signatures"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Beyond Lattices: The Search for Alternative Post-Quantum Cryptography",
+    "description": "A comparative mathematical exploration of code-based, hash-based, multivariate, isogeny-based and proof-based post-quantum cryptography, including the challenge of diversifying advanced cryptographic functionality.",
+    "url": "articles/beyond-lattices.html",
+    "readingTime": 11
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 3,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "BFV",
+      "BGV",
+      "CKKS",
+      "TFHE"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Bootstrapping: The Operation That Makes FHE Fully Homomorphic",
+    "description": "A mathematical exploration of FHE bootstrapping, exact arithmetic refresh, CKKS modular reduction, TFHE blind rotation and programmable bootstrapping.",
+    "url": "articles/bootstrapping.html",
+    "readingTime": 11
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
+    "date": "2026-12",
+    "tags": [
+      "FHE",
+      "BFV",
+      "BGV",
+      "CKKS",
+      "TFHE",
+      "Scheme Switching"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "BFV, BGV, CKKS and TFHE: Choosing the Right Homomorphic Encryption Scheme",
+    "description": "A mathematical comparison of BFV, BGV, CKKS and TFHE, covering decryption invariants, multiplication, modulus management, packing, programmable bootstrapping and application design.",
+    "url": "articles/choosing-homomorphic-encryption-scheme.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 6,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "LWE",
+      "Ring-LWE",
+      "Lattice Cryptanalysis",
+      "Security Estimation",
+      "Cryptographic Agility"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "What Happens to FHE If Lattice Assumptions Are Weakened?",
+    "description": "A research perspective on lattice cryptanalysis, FHE security margins, modulus budgets, evaluation keys and cryptographic agility.",
+    "url": "articles/fhe-lattice-assumptions.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 5,
+    "date": "2026-12",
+    "tags": [
+      "FHE",
+      "Performance",
+      "Benchmarking"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Is Fully Homomorphic Encryption Really Practical Today?",
+    "description": "A critical examination of FHE practicality, including ciphertext expansion, batching, circuit depth, bootstrapping, hardware acceleration and end-to-end benchmarking.",
+    "url": "articles/fhe-practicality.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Introductory",
+    "order": 1,
+    "date": "2026-12",
+    "tags": [
+      "FHE",
+      "LWE"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Homomorphic Encryption: Computing Without Seeing the Data",
+    "description": "An introduction to homomorphic encryption, encrypted arithmetic, noise, bootstrapping, practical applications and the distinction between confidentiality and computation integrity.",
+    "url": "articles/homomorphic-encryption-introduction.html",
+    "readingTime": 9
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Intermediate",
+    "order": 3,
+    "date": "2026-12",
+    "tags": [
+      "PQC",
+      "Hybrid Cryptography"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Hybrid Cryptography: Are Two Algorithms Better Than One?",
+    "description": "An exploration of hybrid key establishment, robust cryptographic combiners, post-quantum migration, hybrid signatures and the limits of mathematical diversification.",
+    "url": "articles/hybrid-cryptography.html",
+    "readingTime": 12
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Research Perspective",
+    "difficulty": "Intermediate",
+    "order": 1,
+    "date": "2026-12",
+    "tags": [
+      "PQC",
+      "Lattices"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Are We Relying Too Much on Lattice-Based Cryptography?",
+    "description": "An examination of lattice-based cryptographic assumptions, correlated security risks, mathematical diversity and crypto-agility.",
+    "url": "articles/lattice-cryptography-dependency.html",
+    "readingTime": 15
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Research Perspective",
+    "difficulty": "Introductory",
+    "order": 7,
+    "date": "2026-12-13",
+    "tags": [
+      "PQC",
+      "Migration"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Post-Quantum Cryptography: Why the Migration Can No Longer Wait",
+    "description": "For decades, public-key cryptography has protected digital communications, identities and financial transactions. Its security rests on mathematical problems believed to be computationally difficult.…",
+    "url": "articles/pqc-migration.html",
+    "readingTime": 2
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 5,
+    "date": "2026-12",
+    "tags": [
+      "SIKE",
+      "Isogenies"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "The Rise and Fall of SIKE: Lessons for Post-Quantum Cryptography",
+    "description": "A mathematical exploration of SIDH, the collapse of SIKE, auxiliary torsion information and the lessons for post-quantum cryptographic design.",
+    "url": "articles/rise-and-fall-of-sike.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 4,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "CKKS",
+      "Approximate Arithmetic",
+      "Rescaling",
+      "Numerical Analysis",
+      "Homomorphic Authentication"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "When Approximation Meets Cryptography: Understanding CKKS",
+    "description": "A mathematical exploration of CKKS encoding, canonical embedding, rescaling, numerical precision and approximate computation integrity.",
+    "url": "articles/understanding-ckks.html",
+    "readingTime": 9
+  },
+  {
+    "category": "Post-Quantum Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
+    "date": "2026-12",
+    "tags": [
+      "LWE",
+      "Ring-LWE",
+      "Module-LWE"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Understanding LWE, Ring-LWE and Module-LWE",
+    "description": "A mathematical introduction to LWE, Ring-LWE and Module-LWE, with worked examples, security foundations, ML-KEM and homomorphic encryption.",
+    "url": "articles/understanding-lwe-ring-lwe-module-lwe.html",
+    "readingTime": 12
+  }
+]
