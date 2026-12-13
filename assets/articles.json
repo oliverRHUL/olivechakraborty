@@ -32,6 +32,26 @@
     "readingTime": 2
   },
   {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
+    "date": "2026-12-13",
+    "tags": [
+      "Homomorphic Signatures",
+      "Homomorphic MACs",
+      "Homomorphic Authentication",
+      "FHE",
+      "Lattices",
+      "Unforgeability"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Can We Authenticate Data That Is Never Decrypted?",
+    "description": "Mathematical foundations of homomorphic signatures and MACs, labelled programs, unforgeability and the challenges of authenticating FHE ciphertext transformations.",
+    "url": "articles/authenticating-encrypted-data.html",
+    "readingTime": 10
+  },
+  {
     "category": "Post-Quantum Cryptography",
     "type": "Technical Deep Dive",
     "difficulty": "Intermediate",
