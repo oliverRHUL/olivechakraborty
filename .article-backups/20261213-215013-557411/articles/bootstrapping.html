@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Bootstrapping: The Operation That Makes FHE Fully Homomorphic | Olive Chakraborty</title>
+<meta name="description" content="A mathematical exploration of FHE bootstrapping, exact arithmetic refresh, CKKS modular reduction, TFHE blind rotation and programmable bootstrapping.">
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta name="article-category" content="Homomorphic Encryption">
+<meta name="article-type" content="Technical Deep Dive">
+<meta name="article-difficulty" content="Advanced">
+<meta name="article-order" content="3">
+<meta name="article-date" content="2026-12-13">
+<meta name="article-tags" content="FHE,Bootstrapping,CKKS,TFHE,Programmable Bootstrapping,Gadget Decomposition">
+<meta name="article-author" content="Olive Chakraborty">
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Homomorphic Encryption · Technical Deep Dive</span><h1>Bootstrapping: The Operation That Makes FHE Fully Homomorphic</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Fully homomorphic encryption presents an apparent paradox. Encryption schemes based on noisy algebraic equations can evaluate arithmetic on ciphertexts, but each computation consumes part of the margin that makes decryption possible. How can such a scheme support computations of arbitrary depth? Bootstrapping resolves this problem by turning decryption itself into an encrypted computation.</p>
+<p>The idea, introduced in Craig Gentry's 2009 construction, is conceptually simple but technically demanding. Modern implementations have transformed it into several distinct mechanisms: refreshing exact arithmetic ciphertexts, restoring the computational capacity of approximate ciphertexts, and evaluating discrete functions through programmable bootstrapping. Understanding these distinctions is essential for designing encrypted applications.</p>
+<h2>1. The finite lifetime of a ciphertext</h2>
+<p>Consider a simplified ring-based encryption scheme with ciphertext \(c=(c_0,c_1)\), secret polynomial \(s\), ciphertext modulus \(Q\), and plaintext modulus \(t\). A BFV-like decryption invariant is</p>
+\[c_0+c_1s=\Delta m+e\pmod Q,\qquad \Delta=\lfloor Q/t\rfloor.\]
+<p>Here the error polynomial e hides the underlying message and secret. Correct decryption requires that the phase lie sufficiently close to the intended encoding. In a simplified setting where t divides Q, a sufficient coefficientwise condition is \(\|e\|_\infty&lt;\Delta/2\). Real parameter analysis also accounts for encoding, rounding and modulus mismatch.</p>
+<p>Addition combines errors; multiplication introduces cross terms involving messages and errors, as well as products of errors. Relinearisation and modulus management introduce further effects. A modulus chain can accommodate a predetermined depth, but its length cannot be increased without consequences: at a fixed ring dimension, increasing the modulus generally weakens the underlying lattice security.</p>
+<p>Bootstrapping offers another approach. Rather than allocating enough modulus for the entire computation, we periodically transform an existing ciphertext into one with renewed computational capacity. This transformation must occur before the original ciphertext becomes undecryptable. Bootstrapping is not a method for recovering information that has already been lost through excessive noise or modular wraparound.</p>
+<h2>2. Gentry's principle: decrypt without revealing the plaintext</h2>
+<p>Let \(\operatorname{Dec}_s(c)\) denote the decryption algorithm, viewed as a function of the secret key with the ciphertext fixed. Suppose an evaluator possesses encryptions of the components of s under a new key \(s'\). The evaluator can compute</p>
+\[c'=\operatorname{Eval}_{s'}(\operatorname{Dec}_{(\cdot)}(c),\operatorname{Enc}_{s'}(s)).\]
+<p>The notation suppresses evaluation keys and the representation of the secret. By homomorphic correctness,</p>
+\[\operatorname{Dec}_{s'}(c')=\operatorname{Dec}_s(c)=m.\]
+<p>The evaluator never learns m or s. The original ciphertext appears as public input to the decryption circuit; the secret key is the encrypted input. The resulting ciphertext has an error determined by the encrypted evaluation of that circuit, rather than directly inheriting the old error as an additive term.</p>
+<p>For the construction to be useful, the output must have enough remaining capacity to evaluate additional operations. Gentry's bootstrappability condition captures the ability to evaluate decryption augmented by a gate. The original construction used techniques to reduce the complexity of its decryption circuit. Modern schemes instead exploit carefully chosen algebraic representations and specialised evaluation algorithms.</p>
+<p>A subtle security issue arises when the new and old keys coincide. Publishing encryptions of a secret key under itself is not automatically justified by ordinary IND-CPA security. Depending on the construction, circular or key-dependent-message security assumptions, or an alternative key-chain architecture, are needed. A finite chain of independently generated keys can support a predetermined number of refreshes; it is not by itself an unrestricted reusable bootstrapping mechanism.</p>
+<h2>3. Refreshing exact arithmetic: BFV and BGV</h2>
+<p>In exact modular schemes, the objective is to recover an encryption of the same element of the plaintext ring. In a simplified BGV invariant, the phase is \(m+te\) modulo Q. Reduction modulo t recovers m from the appropriate integer representative, subject to correctness and any correction factor. However, reduction modulo t is not simply a ring homomorphism from an arbitrary ciphertext modulus Q. The representative and modular wraparound must be handled correctly.</p>
+<p>Exact-arithmetic bootstrapping algorithms therefore combine transformations such as modulus conversion, encrypted phase evaluation, linear transformations and digit extraction. Digit extraction can isolate the relevant low-order information from an encrypted integer representation. The details depend strongly on the plaintext modulus and the algebraic structure of the ring.</p>
+<p>In packed schemes, the representation of the message also matters. A polynomial coefficient and a SIMD slot are different mathematical objects. Linear transformations may be needed to expose the appropriate coordinates for digit extraction and subsequently reconstruct the packed representation. Rotations, plaintext multiplications and key switching contribute to the cost.</p>
+<p>BFV and BGV bootstrapping should not be identified with a single universal algorithm. Their decryption invariants differ, and particular implementations may use different intermediate representations or conversion strategies. Nor does the availability of a leveled implementation of BFV or BGV imply that the library provides bootstrapping for it.</p>
+<h2>4. CKKS: refreshing approximate arithmetic</h2>
+<p>CKKS encodes approximate real or complex values in a polynomial ring. At scale \(\Delta\), the decryption phase approximates an encoding of the message. Rescaling after multiplication reduces both the scale and the modulus. Eventually, the remaining modulus is insufficient for further multiplications.</p>
+<p>CKKS bootstrapping raises the ciphertext to a larger modulus and homomorphically removes the ambiguity introduced by that operation. Suppose the original modulus is q and the ciphertext components are lifted to a larger modulus Q. At the level of integer polynomial representatives, the resulting phase has the schematic form</p>
+\[v_{\mathrm{lift}}=m_\Delta+e+qI,\]
+<p>where I is an integer polynomial arising from the original modular relation. Modulus raising alone does not eliminate this extra term. The challenge is to evaluate a function that approximately removes multiples of q while retaining the small encoded message.</p>
+<div class="table-wrapper"><table><thead><tr><th>Stage</th><th>Purpose</th></tr></thead><tbody><tr><td>ModRaise</td><td>Lift ciphertext to a larger modulus</td></tr><tr><td>CoeffToSlot</td><td>Expose coefficient information through packed slots</td></tr><tr><td>EvalMod</td><td>Approximately remove modular ambiguity</td></tr><tr><td>SlotToCoeff</td><td>Restore the required polynomial representation</td></tr></tbody></table></div>
+<p>These stages describe a conventional CKKS bootstrapping pipeline; variants reorganise or optimise the transforms. CoeffToSlot and SlotToCoeff use structured linear maps, often implemented through rotations and plaintext multiplications. EvalMod approximates a centred modular reduction on an admissible domain.</p>
+<p>For example, the periodic function</p>
+\[g(x)=\frac{q}{2\pi}\sin(2\pi x/q)\]
+<p>satisfies \(g(kq+u)\approx u\) for sufficiently small u relative to q. This illustrates why periodic functions are useful for removing the integer ambiguity. It is not a complete EvalMod algorithm: practical constructions use carefully designed polynomial approximations, range reduction and sometimes inverse-function approximations to achieve the required accuracy.</p>
+<p>There is a crucial distinction between noise refresh and numerical accuracy. CKKS bootstrapping introduces approximation error and cannot recover digits already lost during previous computation. If an encrypted numerical algorithm has accumulated significant error, restoring the modulus chain does not restore the original exact mathematical value. Repeated bootstrapping therefore requires a precision analysis in addition to a cryptographic correctness analysis.</p>
+<h2>5. TFHE: from LWE decryption to blind rotation</h2>
+<p>TFHE takes a different approach. Consider an LWE ciphertext over the torus \(\mathbb T=\mathbb R/\mathbb Z\), represented in practice using finite-precision modular integers:</p>
+\[c=(\mathbf a,b),\qquad b-\langle\mathbf a,\mathbf s\rangle=\mu+e\pmod 1.\]
+<p>The message is encoded as a torus point, and the error must be small enough to distinguish the permitted encodings. For simplicity assume a binary secret vector. The bootstrapping key contains gadget ciphertexts encrypting its secret bits under a ring secret key.</p>
+<p>After modulus switching the public LWE components to integer rotation indices modulo 2N, the evaluator constructs an encrypted accumulator in a negacyclic polynomial ring. Let V(X) be a test polynomial encoding the desired lookup table. With one consistent sign convention, the accumulator begins as an encryption of \(X^{-\bar b}V(X)\). For each secret bit, it is conditionally rotated by \(X^{\bar a_i}\).</p>
+\[\operatorname{Acc}_{i+1}=\operatorname{Acc}_i+\operatorname{ExtProd}(\operatorname{BK}_i,(X^{\bar a_i}-1)\operatorname{Acc}_i).\]
+<p>The external product uses gadget decomposition of the ring ciphertext and a GGSW encryption of the secret bit. Its effect is to multiply the encrypted ring message by that bit, while introducing controlled error. If the bit is zero the accumulator is unchanged; if it is one the rotation is applied. The evaluator cannot distinguish these cases.</p>
+<p>After all conditional rotations, the encrypted polynomial corresponds approximately to</p>
+\[X^{-\bar b+\sum_i\bar a_i s_i}V(X).\]
+<p>Sample extraction converts a selected coefficient of this ring ciphertext into an LWE ciphertext under the associated extracted secret. Key switching may then convert it to the desired output key. The output is a refreshed encryption of the lookup-table value selected by the input phase.</p>
+<h2>6. Gadget decomposition and programmable bootstrapping</h2>
+<p>Gadget decomposition is central to the external product. In an integer representation with base B, a coefficient can be expressed, exactly or approximately depending on the chosen digit length, as</p>
+\[a\approx\sum_{j=0}^{d-1}a_j B^j.\]
+<p>The digits have bounded magnitude. Gadget ciphertexts encode suitable scaled versions of the encrypted multiplier, allowing the external product to be assembled through digit-weighted combinations. A larger base generally reduces the number of digits but increases their magnitude; this creates a trade-off between runtime, key size and error growth. Torus implementations commonly use scaled gadget powers and truncated decompositions rather than this literal integer expansion.</p>
+<p>Programmable bootstrapping changes the test polynomial to encode a function f. Instead of merely refreshing an encryption of m, the evaluator obtains an encryption of f(m). Examples include Boolean gates, threshold tests, small lookup tables and digit extraction.</p>
+<p>There are constraints. In the standard negacyclic ring, \(X^N=-1\), so the accumulator's lookup values obey a sign relation across half-turns. Arbitrary lookup tables over the full torus cannot simply be inserted without respecting this relation. Message encodings with padding, suitable domains or more elaborate bootstrapping variants address the restriction. Large input domains also reduce the spacing between encodings, making correctness and parameter selection more demanding.</p>
+<h2>7. A concrete example: encrypted threshold comparison</h2>
+<p>Suppose an encrypted biometric distance D is to be compared with a public threshold T. The decision function can be written as</p>
+\[f(z)=\begin{cases}1 &amp; z\leq 0,\\0 &amp; z&gt;0,\end{cases}\qquad z=D-T.\]
+<p>If D was computed in BFV or CKKS, the result must first be represented in a compatible LWE message domain. This may require slot-to-coefficient conversion, sample extraction, modulus conversion and key switching. A programmable bootstrap can then evaluate the threshold function, provided the input range and encoding support it.</p>
+<p>For example, if z is represented as an integer in the interval from -100 to 100, a lookup table can encode the desired decision on those 201 values. The cryptographic parameters must support that domain and keep the combined conversion and bootstrapping failure probability acceptably small. If the input comes from approximate arithmetic with absolute error at most epsilon, a decision is guaranteed to agree with the ideal comparison only when the true value is sufficiently far from the threshold. An application can explicitly introduce an uncertainty band rather than silently treating approximate comparison as exact.</p>
+<p>The result is still encrypted. Revealing only the decision rather than the distance can reduce information disclosure, but repeated adaptive queries may still leak information. Bootstrapping does not replace access control or a security analysis of the output interface.</p>
+<h2>8. Comparing the mechanisms</h2>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>Exact arithmetic</th><th>CKKS</th><th>TFHE PBS</th></tr></thead><tbody><tr><td>Primary goal</td><td>Refresh modular message</td><td>Restore levels</td><td>Refresh and evaluate function</td></tr><tr><td>Typical representation</td><td>Packed RLWE</td><td>Packed approximate RLWE</td><td>LWE with ring accumulator</td></tr><tr><td>Core challenge</td><td>Digit extraction</td><td>Approximate modular reduction</td><td>Blind rotation</td></tr><tr><td>Correctness concern</td><td>Exact decoding</td><td>Numerical precision</td><td>Lookup selection and decoding</td></tr></tbody></table></div>
+<p>These are characteristic mechanisms, not mutually exclusive capabilities. Functional bootstrapping also exists for other scheme families, and hybrid constructions can combine packed arithmetic with discrete evaluation. The appropriate choice depends on the application rather than on which primitive has the smallest isolated benchmark.</p>
+<h2>9. Performance and scheduling</h2>
+<p>Bootstrapping cost depends on security parameters, message precision, decomposition parameters, hardware, key sizes and the number of values processed simultaneously. CKKS can refresh many packed slots in a single operation, whereas a conventional TFHE programmable bootstrap operates on an individual LWE message. Comparing their raw execution times without accounting for functionality and packing is misleading.</p>
+<p>For an illustrative workload with k refreshes and ordinary evaluation time A, a serial execution model is \(T=A+\sum_{i=1}^k T_{\mathrm{boot},i}\). This is not a measured benchmark. Parallel execution, memory traffic, key loading and batching can substantially change the result. Scheduling refreshes at appropriate points in a circuit is itself an optimisation problem. Refreshing too early wastes remaining capacity; refreshing too late risks correctness failure.</p>
+<p>In TFHE, external products and transforms of accumulator polynomials are major costs. In CKKS, linear transformations and polynomial evaluation consume time, memory and modulus levels. Accelerators can improve arithmetic throughput, but large evaluation keys and memory bandwidth may dominate overall latency.</p>
+<h2>10. Open research questions</h2>
+<p>Bootstrapping research is not solely about reducing execution time. Precision-aware scheduling, smaller evaluation keys, multi-key and threshold bootstrapping, efficient scheme switching and verifiable refresh operations are important directions. In particular, a malicious evaluator can return an unrelated ciphertext instead of executing the intended bootstrap. Confidentiality and correctness under honest evaluation do not provide integrity against such behaviour.</p>
+<p>Authenticating a bootstrapping operation is especially challenging because it combines algebraic operations with representation changes, digit decomposition or approximate nonlinear functions. A proof or authentication mechanism must bind the output to the authorised input and evaluation procedure without revealing protected information. Approximate schemes additionally require a precise definition of acceptable numerical deviation.</p>
+<h2>Conclusion</h2>
+<p>Bootstrapping transformed noisy encryption from a bounded-depth technique into a reusable computational architecture. Its modern forms reveal that refreshing a ciphertext and evaluating a function can be closely related operations. The central design question is not merely how to remove noise, but how to preserve the intended message semantics while renewing the ability to compute securely.</p>
+<h2>References</h2><ol class="article-references">
+<li>C. Gentry. A Fully Homomorphic Encryption Scheme. PhD thesis, Stanford University, 2009.</li>
+<li>Z. Brakerski, C. Gentry and V. Vaikuntanathan. (Leveled) Fully Homomorphic Encryption without Bootstrapping. ITCS, 2012.</li>
+<li>S. Halevi and V. Shoup. Bootstrapping for HElib. EUROCRYPT, 2015.</li>
+<li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li>
+<li>J. H. Cheon, K. Han, A. Kim, M. Kim and Y. Song. Bootstrapping for Approximate Homomorphic Encryption. EUROCRYPT, 2018.</li>
+<li>I. Chillotti, N. Gama, M. Georgieva and M. Izabachène. TFHE: Fast Fully Homomorphic Encryption over the Torus. Journal of Cryptology, 2020.</li>
+<li>L. Ducas and D. Micciancio. FHEW: Bootstrapping Homomorphic Encryption in Less Than a Second. EUROCRYPT, 2015.</li></ol>
+<p class="article-note">The views expressed in this article are personal. Numerical examples are illustrative and are not secure parameter recommendations or measured performance results.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

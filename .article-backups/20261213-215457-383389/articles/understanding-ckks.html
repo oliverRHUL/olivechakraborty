@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>When Approximation Meets Cryptography: Understanding CKKS | Olive Chakraborty</title>
+<meta name="description" content="A mathematical exploration of CKKS encoding, canonical embedding, rescaling, numerical precision and approximate computation integrity.">
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta name="article-category" content="Homomorphic Encryption">
+<meta name="article-type" content="Technical Deep Dive">
+<meta name="article-difficulty" content="Advanced">
+<meta name="article-order" content="4">
+<meta name="article-date" content="2026-12-13">
+<meta name="article-tags" content="FHE,CKKS,Approximate Arithmetic,Rescaling,Numerical Analysis,Homomorphic Authentication">
+<meta name="article-author" content="Olive Chakraborty">
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Homomorphic Encryption · Technical Deep Dive</span><h1>When Approximation Meets Cryptography: Understanding CKKS</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Most encryption schemes are designed to recover exactly the message that was encrypted. CKKS, introduced by Cheon, Kim, Kim and Song in 2017, deliberately changes this objective. It enables arithmetic on encrypted real or complex vectors, returning an approximation to the desired numerical result. This is particularly attractive for statistical analysis, signal processing and machine learning, where exact arithmetic is often neither necessary nor natural.</p>
+<p>Yet approximation introduces a new responsibility. An application designer must understand not only cryptographic security and decryption correctness, but also numerical stability. A ciphertext can decrypt successfully while producing an answer that is unsuitable for the intended decision. Understanding CKKS therefore requires bringing together algebra, cryptography and numerical analysis.</p>
+<h2>1. From polynomial rings to complex vectors</h2>
+<p>Let N be a power of two and define the cyclotomic ring</p>
+\[R=\mathbb Z[X]/(X^N+1),\qquad R_Q=R/QR.\]
+<p>The roots of the defining polynomial are the odd powers of a primitive 2N-th root of unity \(\zeta=\exp(\pi i/N)\). Evaluating a polynomial at these roots gives the canonical embedding. For real coefficients, the evaluations occur in complex-conjugate pairs. Choosing one root from each pair yields an isomorphism of real algebras</p>
+\[\sigma:R\otimes_{\mathbb Z}\mathbb R\longrightarrow\mathbb C^{N/2}.\]
+<p>In particular, \(\sigma(ab)=\sigma(a)\odot\sigma(b)\), where the product on the right is componentwise. This property is the algebraic foundation of CKKS packing: one polynomial multiplication can implement thousands of independent complex multiplications. The slots are not polynomial coefficients. They are evaluations in a different representation, and confusing these two representations leads to incorrect interpretations of rotations and sample extraction.</p>
+<p>The integer ring maps to a lattice inside the continuous embedding space. Consequently, arbitrary complex vectors cannot generally be represented exactly by integer polynomials. Encoding must approximate a point in this space by an available lattice point. This is the first source of approximation, even before encryption takes place.</p>
+<h2>2. Encoding, scaling and decoding</h2>
+<p>For a vector \(z\in\mathbb C^{N/2}\), an idealised encoding procedure first computes the inverse embedding of the scaled vector \(\Delta z\), then rounds the real polynomial coefficients to integers:</p>
+\[m=\left\lfloor\sigma^{-1}(\Delta z)\right\rceil\in R.\]
+<p>Here \(\Delta\) is a positive scale, often chosen near a power of two. The decoded vector is \(\sigma(m)/\Delta\). Writing the coefficient rounding error as r gives</p>
+\[\frac{\sigma(m)}{\Delta}=z+\frac{\sigma(r)}{\Delta}.\]
+<p>Under coefficientwise nearest-integer rounding, each coefficient of r has magnitude at most one half. Since every root has unit magnitude, a conservative slotwise bound is \(N/(2\Delta)\). This worst-case bound is not a prediction of typical error; tighter estimates depend on the rounding procedure and error distribution.</p>
+<p>A larger scale reduces the relative effect of rounding but increases the magnitude of the encoded message. It also affects the modulus needed for multiplication. Precision is therefore not a free parameter that can be increased indefinitely without affecting the rest of the cryptosystem.</p>
+<h2>3. Encryption and the decryption invariant</h2>
+<p>In a simplified two-component CKKS ciphertext \(c=(c_0,c_1)\), the secret polynomial s satisfies</p>
+\[c_0+c_1s=m+e\pmod Q.\]
+<p>Provided the intended phase can be recovered by centred lifting without wraparound, decoding yields</p>
+\[\widehat z=z+\frac{\sigma(r)+\sigma(e)}{\Delta}.\]
+<p>The encoding error r and encryption error e have different origins. The former is a numerical representation issue; the latter is associated with the noisy algebraic structure of the encryption scheme. Security relies on appropriate Ring-LWE parameters, not on the fact that the decoded message is approximate.</p>
+<p>It is useful to distinguish coefficient bounds, embedding-space bounds and application-level error metrics. A coefficientwise bound can be converted into a slotwise bound, but the conversion may be pessimistic. Conversely, observing small errors on a few test vectors does not establish a worst-case correctness guarantee.</p>
+<h2>4. Multiplication and relinearisation</h2>
+<p>Suppose two ciphertexts encode z and w at scales \(\Delta_1\) and \(\Delta_2\). Their raw product has three components:</p>
+\[(c_0d_0,\ c_0d_1+c_1d_0,\ c_1d_1).\]
+<p>Its phase is evaluated against \((1,s,s^2)\). Relinearisation uses an evaluation key to replace the quadratic secret-key term with a representation linear in s, introducing additional error. It does not by itself restore the original scale or reduce the modulus.</p>
+<p>Before rescaling, the product has scale \(\Delta_1\Delta_2\). If the decoded input errors are \(\epsilon_z\) and \(\epsilon_w\), the ideal product of the decoded inputs differs from the intended product by</p>
+\[z\epsilon_w+w\epsilon_z+\epsilon_z\epsilon_w.\]
+<p>All products here are slotwise. This identity explains why error growth depends on message magnitudes as well as input precision. Multiplying two large values can amplify a small absolute error substantially. The additional errors from relinearisation and subsequent rescaling must be accounted for separately.</p>
+<h2>5. Rescaling and the modulus chain</h2>
+<p>Let \(Q_\ell=q_\ell Q_{\ell-1}\). Rescaling divides the ciphertext components by the dropped prime and rounds them into the smaller modulus:</p>
+\[c_i'=\left\lfloor c_i/q_\ell\right\rceil\pmod{Q_{\ell-1}}.\]
+<p>Using compatible integer representatives, write the rounding terms as \(\rho_i\). The new phase satisfies, modulo the smaller modulus,</p>
+\[c_0'+c_1's=\frac{m+e}{q_\ell}+\rho_0+\rho_1s\pmod{Q_{\ell-1}}.\]
+<p>This expression is interpreted using rational intermediate representatives; the actual ciphertext components are integers. The new scale is \(\Delta'=\Delta_1\Delta_2/q_\ell\). Choosing primes close to the intended scale keeps the scale approximately stable across multiplications. Actual primes need not equal powers of two, so scale tracking must remain accurate.</p>
+<p>For example, with two scales near \(2^{40}\), multiplication gives a scale near \(2^{80}\). Dropping a prime near \(2^{40}\) restores a scale near \(2^{40}\). This does not mean that forty bits of numerical accuracy are guaranteed. Encoding, encryption, key switching, rounding and the circuit itself determine the achieved precision.</p>
+<div class="table-wrapper"><table><thead><tr><th>Operation</th><th>Scale effect</th><th>Level effect</th></tr></thead><tbody><tr><td>Addition</td><td>Unchanged for aligned inputs</td><td>Normally unchanged</td></tr><tr><td>Raw multiplication</td><td>Product of input scales</td><td>Normally unchanged</td></tr><tr><td>Relinearisation</td><td>Unchanged</td><td>Normally unchanged</td></tr><tr><td>Rescaling</td><td>Divided by dropped prime</td><td>Decreases</td></tr><tr><td>Rotation</td><td>Unchanged</td><td>Normally unchanged</td></tr></tbody></table></div>
+<p>These are conceptual effects; libraries may combine several operations automatically. Addition requires compatible levels and scales. Merely changing a ciphertext's recorded scale is not generally a valid way to align two numerical representations, since it changes the interpretation of the underlying phase.</p>
+<h2>6. Precision is a property of the circuit</h2>
+<p>Consider a scalar computation \(f(x)=x^2\). If the decoded input is \(x+\epsilon\), the error before new cryptographic rounding is \(2x\epsilon+\epsilon^2\). More generally, for differentiable functions the first-order sensitivity is governed by the derivative or Jacobian. A useful analysis tracks magnitude bounds and absolute errors together at every node of an arithmetic circuit.</p>
+<p>For example, take an input error bounded by \(10^{-6}\). The following bounds ignore new errors introduced by the encrypted operations and isolate the effect of numerical sensitivity.</p>
+<div class="table-wrapper"><table><thead><tr><th>Input magnitude</th><th>Absolute error bound after squaring</th></tr></thead><tbody><tr><td>0.1</td><td>0.000000200001</td></tr><tr><td>1</td><td>0.000002000001</td></tr><tr><td>100</td><td>0.000200000001</td></tr></tbody></table></div>
+<p>Relative error is also important, but it becomes ill-conditioned near zero. Subtracting two nearly equal quantities can yield a result whose absolute error is small but whose relative error is enormous. This is especially relevant for distance computations and statistical variance. A scale budget alone cannot capture such cancellation.</p>
+<p>For a polynomial evaluation, Horner's method minimises certain operation counts but may introduce long sequential dependency chains. Balanced evaluation or baby-step giant-step techniques can reduce depth or expensive multiplications at the cost of additional intermediate values. The appropriate strategy depends on the polynomial degree, available levels, memory and the cost of plaintext multiplications in the implementation.</p>
+<h2>7. Nonlinear functions and domain restrictions</h2>
+<p>CKKS naturally evaluates arithmetic circuits, not arbitrary floating-point instructions. Functions such as exponentials, reciprocals, square roots and activation functions are typically approximated by polynomials or evaluated through iterative arithmetic algorithms. The approximation interval matters as much as the polynomial degree.</p>
+<p>Suppose p approximates f on an interval I with uniform error \(\eta=\sup_{x\in I}|p(x)-f(x)|\). If the decoded input is perturbed by at most \(\epsilon\), and both the input and its perturbation remain in I, a bound on the total output error is</p>
+\[|\widehat y-f(x)|\leq\eta+L_p\epsilon+\epsilon_{\mathrm{eval}},\]
+<p>where \(L_p=\sup_{u\in I}|p'(u)|\) and the final term accounts for errors introduced during encrypted evaluation. A good approximation to f is not necessarily numerically stable when evaluated on perturbed inputs. Outside the approximation interval, even a high-degree polynomial may behave very poorly.</p>
+<p>Range normalisation, careful polynomial selection and explicit input-domain assumptions are therefore essential. An encrypted application cannot simply assume that every client submits a value in the intended interval. In adversarial settings, additional mechanisms may be needed to establish input validity.</p>
+<h2>8. Bootstrapping restores levels, not lost information</h2>
+<p>CKKS bootstrapping raises the modulus and evaluates an approximate modular reduction through transformations between coefficient and slot representations. It produces a ciphertext with renewed computational capacity, but the approximate value entering bootstrapping is already affected by previous numerical errors.</p>
+<p>If the input represents \(z+\epsilon\), the refreshed ciphertext typically represents \(z+\epsilon+\epsilon_{\mathrm{boot}}\), where the latter term captures the additional approximation and cryptographic effects of refresh. Bootstrapping cannot generally distinguish the original intended value from the accumulated error. It is not a numerical error correction algorithm.</p>
+<p>This distinction matters for iterative workloads. A computation may have enough levels after each refresh yet progressively lose useful precision. Scheduling bootstrapping therefore requires a numerical error budget in addition to a modulus budget.</p>
+<h2>9. An application: encrypted biometric comparison</h2>
+<p>For vectors a and b, a packed CKKS computation can evaluate squared Euclidean distance using</p>
+\[D=\|a\|^2+\|b\|^2-2\langle a,b\rangle.\]
+<p>Precomputed norms reduce the encrypted work, but subtraction can cause cancellation when the vectors are nearly identical. An alternative computes the componentwise difference first, squares it and sums the slots. Both approaches are mathematically equivalent in exact arithmetic, yet their numerical behaviour and cryptographic costs differ. The latter requires access to both packed vectors in a compatible encrypted representation.</p>
+<p>Suppose a verification decision accepts when \(D\leq\tau\), and a justified absolute error bound is \(\delta\). If the computed distance is \(\widehat D\), acceptance is guaranteed consistent with the exact threshold when \(\widehat D+\delta\leq\tau\); rejection is guaranteed when \(\widehat D-\delta&gt;\tau\). Between these conditions lies an uncertainty region. A system may choose a conservative policy or invoke an additional verification procedure. Cryptographic approximation must not be confused with the statistical false-acceptance and false-rejection rates of the biometric model itself.</p>
+<h2>10. What does correctness mean for approximate authentication?</h2>
+<p>CKKS also raises a research question for verifiable encrypted computation. An authentication mechanism may bind the exact ciphertext coefficients and certify that prescribed ciphertext operations were performed. Such a guarantee does not automatically establish that the decoded result approximates the desired mathematical function within a specified tolerance.</p>
+<p>These are two distinct objectives. The first concerns integrity of the ciphertext computation, including relinearisation, rescaling and other representation changes. The second concerns numerical correctness, including encoding error, input bounds, approximation error and accumulated cryptographic noise. A complete application-level guarantee may need both.</p>
+<p>For instance, a rescaling operation involves rounding, so authenticating only the formal multiplication circuit is insufficient to certify the complete ciphertext transformation. Conversely, accepting any output within a numerical tolerance requires a carefully defined security relation: tolerance must not become an uncontrolled opportunity for an adversarial evaluator to introduce errors. Designing efficient authentication mechanisms and meaningful approximate correctness definitions is an important direction for further research.</p>
+<h2>Conclusion</h2>
+<p>CKKS makes encrypted numerical computation possible by treating approximate representation as a fundamental design choice. Its effectiveness comes from the combination of canonical embedding, SIMD arithmetic, scale management and modulus switching. But its practical reliability depends on understanding the interaction between these cryptographic mechanisms and the numerical properties of the application. The right question is not simply how many multiplications a ciphertext can survive, but whether the final result retains sufficient accuracy to support the decision for which it was computed.</p>
+<h2>References</h2><ol class="article-references">
+<li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li>
+<li>J. H. Cheon, K. Han, A. Kim, M. Kim and Y. Song. Bootstrapping for Approximate Homomorphic Encryption. EUROCRYPT, 2018.</li>
+<li>A. Kim, Y. Song, M. Kim, K. Lee and J. H. Cheon. Logistic Regression Model Training Based on the Approximate Homomorphic Encryption. BMC Medical Genomics, 2018.</li>
+<li>N. J. Higham. Accuracy and Stability of Numerical Algorithms. Second edition, SIAM, 2002.</li>
+<li>V. Lyubashevsky, C. Peikert and O. Regev. On Ideal Lattices and Learning with Errors over Rings. EUROCRYPT, 2010.</li></ol>
+<p class="article-note">The views expressed in this article are personal. Numerical examples are illustrative and do not constitute secure parameter recommendations.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

@@ -53,6 +53,25 @@
     "type": "Technical Deep Dive",
     "difficulty": "Advanced",
     "order": 2,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "BFV",
+      "BGV",
+      "CKKS",
+      "TFHE"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Bootstrapping: The Operation That Makes FHE Fully Homomorphic",
+    "description": "A mathematical exploration of FHE bootstrapping, exact arithmetic refresh, CKKS modular reduction, TFHE blind rotation and programmable bootstrapping.",
+    "url": "articles/bootstrapping.html",
+    "readingTime": 11
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
     "date": "2026-12",
     "tags": [
       "FHE",
@@ -66,6 +85,26 @@
     "title": "BFV, BGV, CKKS and TFHE: Choosing the Right Homomorphic Encryption Scheme",
     "description": "A mathematical comparison of BFV, BGV, CKKS and TFHE, covering decryption invariants, multiplication, modulus management, packing, programmable bootstrapping and application design.",
     "url": "articles/choosing-homomorphic-encryption-scheme.html",
+    "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 6,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "LWE",
+      "Ring-LWE",
+      "Lattice Cryptanalysis",
+      "Security Estimation",
+      "Cryptographic Agility"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "What Happens to FHE If Lattice Assumptions Are Weakened?",
+    "description": "A research perspective on lattice cryptanalysis, FHE security margins, modulus budgets, evaluation keys and cryptographic agility.",
+    "url": "articles/fhe-lattice-assumptions.html",
     "readingTime": 10
   },
   {
@@ -164,6 +203,26 @@
     "description": "A mathematical exploration of SIDH, the collapse of SIKE, auxiliary torsion information and the lessons for post-quantum cryptographic design.",
     "url": "articles/rise-and-fall-of-sike.html",
     "readingTime": 10
+  },
+  {
+    "category": "Homomorphic Encryption",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 4,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "CKKS",
+      "Approximate Arithmetic",
+      "Rescaling",
+      "Numerical Analysis",
+      "Homomorphic Authentication"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "When Approximation Meets Cryptography: Understanding CKKS",
+    "description": "A mathematical exploration of CKKS encoding, canonical embedding, rescaling, numerical precision and approximate computation integrity.",
+    "url": "articles/understanding-ckks.html",
+    "readingTime": 9
   },
   {
     "category": "Post-Quantum Cryptography",
