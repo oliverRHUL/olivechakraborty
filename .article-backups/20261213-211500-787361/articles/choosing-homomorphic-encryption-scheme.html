@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>BFV, BGV, CKKS and TFHE: Choosing the Right Homomorphic Encryption Scheme | Olive Chakraborty</title>
+<meta content="A mathematical comparison of BFV, BGV, CKKS and TFHE, covering decryption invariants, multiplication, modulus management, packing, programmable bootstrapping and application design." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Homomorphic Encryption · Technical Deep Dive</span><h1>BFV, BGV, CKKS and TFHE: Choosing the Right Homomorphic Encryption Scheme</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Fully homomorphic encryption is often presented as a single technology that allows arbitrary computation on encrypted data. In practice, choosing an FHE scheme is closer to choosing a computational architecture. The representation of messages determines which operations are natural, which require expensive transformations and which introduce numerical or cryptographic error.</p>
+<p>BFV, BGV, CKKS and TFHE illustrate four influential approaches to this problem. They share foundations in noisy lattice-based encryption, but their arithmetic semantics and mechanisms for maintaining correctness differ substantially. Understanding these differences is more useful than ranking the schemes by a single benchmark.</p>
+<h2>1. A common algebraic starting point</h2>
+<p>For the ring-based schemes, consider the polynomial quotient ring</p>
+\[R_Q=\mathbb Z_Q[X]/(X^N+1),\]
+<p>where N is typically a power of two. A ciphertext with two components can be represented as \(c=(c_0,c_1)\in R_Q^2\). Under a sign convention in which the secret is s, its decryption phase is</p>
+\[v(c)=c_0+c_1s\pmod Q.\]
+<p>The phase is not itself the decoded message. Each scheme defines a different relationship between this polynomial, the message and the error. This relationship is the decryption invariant, and maintaining it during evaluation is the central engineering problem. We use simplified invariants below, omitting implementation-specific RNS representations and auxiliary moduli.</p>
+<h2>2. BFV: exact arithmetic through scaled messages</h2>
+<p>The Brakerski/Fan–Vercauteren family encodes messages in \(R_t\), where t is the plaintext modulus. A fresh ciphertext satisfies a relation of the form</p>
+\[v(c)=\Delta m+e\pmod Q,\qquad \Delta=\lfloor Q/t\rfloor.\]
+<p>Decryption approximately multiplies the phase by t/Q, rounds coefficientwise and reduces modulo t. The result is exact in the plaintext ring when the error is sufficiently small. Exactness does not mean unbounded integer arithmetic: an application that exceeds the plaintext modulus experiences modular wraparound.</p>
+<p>Addition combines the phases and their errors. Multiplication is more subtle. For two ciphertexts c and d, the tensor product has three components:</p>
+\[(c_0d_0,\ c_0d_1+c_1d_0,\ c_1d_1).\]
+<p>Its phase under the extended secret \((1,s,s^2)\) contains a message term scaled by \(\Delta^2\). BFV multiplication uses a scale-and-round procedure to restore the appropriate message scale, and relinearisation reduces the ciphertext back to two components. The order and implementation of these operations vary. In particular, simply reducing the tensor product modulo Q and multiplying by t/Q is not a complete BFV multiplication algorithm: the necessary lifted information must be retained through the multiplication procedure.</p>
+<p>BFV is a natural choice for exact counts, modular polynomial evaluation and integer dot products. Batching is available when the plaintext ring splits appropriately; for prime t, the condition \(t\equiv1\pmod{2N}\) is a common sufficient choice for N scalar slots.</p>
+<h2>3. BGV: exact arithmetic through noise divisible by t</h2>
+<p>BGV also supports exact modular arithmetic, but a useful schematic invariant is</p>
+\[v(c)=m+t e\pmod Q.\]
+<p>With suitable centred representatives and sufficiently small phase, reduction modulo t recovers m. Practical BGV variants may maintain an additional invertible correction factor modulo t, which must be accounted for during decryption and addition.</p>
+<p>Multiplying two phases yields</p>
+\[(m+te)(n+te')=mn+t(me'+ne+tee').\]
+<p>The error remains divisible by t. Unlike BFV, the multiplication does not require restoring a large message embedding scale. Nevertheless, the magnitude of the error grows, and relinearisation is still needed to control ciphertext size.</p>
+<p>BGV uses modulus switching to reduce the ciphertext modulus while controlling the noise and preserving the plaintext relation. The rounding operation must respect the relevant congruence modulo t, or the resulting correction factor must be tracked. A naive coefficientwise division that ignores the plaintext invariant is not sufficient.</p>
+<p>BFV and BGV are often treated as interchangeable because both compute exactly modulo t. Their internal arithmetic and modulus management differ, however, and performance depends on the implementation, circuit and parameter selection rather than on the scheme name alone.</p>
+<h2>4. CKKS: treating approximation as part of the computation</h2>
+<p>CKKS is designed for approximate arithmetic on real or complex values. Its encoding maps a vector of up to N/2 complex slots to a polynomial using the canonical embedding and a scale \(\Delta\). In schematic form,</p>
+\[v(c)=m_\Delta+e\pmod Q,\qquad m_\Delta\approx\Delta\operatorname{Encode}(z).\]
+<p>Decoding divides by the scale and applies the appropriate embedding. The resulting vector approximates z. Encoding error, encryption noise, rounding and the numerical conditioning of the evaluated function all contribute to the final error.</p>
+<p>Multiplication produces a ciphertext at scale \(\Delta_1\Delta_2\). If the current modulus is \(Q_\ell=q_\ell Q_{\ell-1}\), rescaling approximately divides the ciphertext coefficients by the removed prime:</p>
+\[c'\approx\left\lfloor c/q_\ell\right\rceil\pmod{Q_{\ell-1}},\qquad \Delta'=\Delta_1\Delta_2/q_\ell.\]
+<p>Choosing primes close to the intended scale makes it possible to keep scales roughly stable across multiplication levels. Rescaling introduces rounding error and consumes a modulus level. It is not the same operation as relinearisation, which controls the number of ciphertext components, nor is it a full noise refresh.</p>
+<p>For example, two values encoded at scale \(2^{40}\) produce a product at scale \(2^{80}\). Removing a prime close to \(2^{40}\) restores a scale close to \(2^{40}\). This is an illustrative scale calculation, not a complete secure parameter set. Addition requires compatible levels and scales; forcing metadata to match without ensuring numerical compatibility can corrupt results.</p>
+<p>CKKS is particularly attractive for linear algebra, statistical analysis and machine learning inference. It is less natural for exact equality or discontinuous comparisons, especially when values lie close to a decision boundary.</p>
+<h2>5. TFHE: discrete functions through programmable bootstrapping</h2>
+<p>TFHE-style constructions commonly use LWE ciphertexts for individual discrete messages and ring ciphertexts internally during bootstrapping. A useful torus representation is</p>
+\[b=\langle a,s\rangle+\mu+e\pmod 1,\]
+<p>where the torus is \(\mathbb R/\mathbb Z\), implemented using finite precision, and the message is represented by a point in a discrete encoding. Decryption computes the phase and identifies the nearest valid message representative.</p>
+<p>Programmable bootstrapping evaluates a function of the encrypted phase while refreshing the ciphertext. A bootstrapping key containing encryptions of secret-key information enables blind rotation of an accumulator polynomial. Sample extraction converts a selected coefficient of the resulting ring ciphertext into an LWE ciphertext, and key switching may then convert it to the desired output key.</p>
+\[\operatorname{PBS}(c_f,\operatorname{LUT}_g)\longrightarrow \operatorname{Enc}(g(m)).\]
+<p>Here the input ciphertext encrypts m and the lookup table encodes g. The supported domain, padding conventions, negacyclic accumulator constraints and error bounds determine which functions can be represented in a single bootstrap. A lookup table is not a free evaluation of an arbitrary function over an unlimited domain.</p>
+<p>For a small discrete input, a threshold or substitution can be encoded directly as a lookup table. Larger integers are often represented in radix blocks, requiring carry management and multiple bootstraps. Modern TFHE implementations therefore support much more than Boolean gates, but the cost of large integer arithmetic depends strongly on the representation.</p>
+<h2>6. Comparing the decryption invariants</h2>
+<div class="table-wrapper"><table><thead><tr><th>Scheme</th><th>Schematic phase</th><th>Message semantics</th><th>Principal management operation</th></tr></thead><tbody>
+<tr><td>BFV</td><td>\(\Delta m+e\)</td><td>Exact modulo t</td><td>Scale-and-round multiplication</td></tr>
+<tr><td>BGV</td><td>\(m+te\)</td><td>Exact modulo t</td><td>Modulus switching</td></tr>
+<tr><td>CKKS</td><td>\(m_\Delta+e\)</td><td>Approximate numerical</td><td>Rescaling</td></tr>
+<tr><td>TFHE</td><td>\(\mu+e\) on the torus</td><td>Discrete</td><td>Programmable bootstrapping</td></tr>
+</tbody></table></div>
+<p>These are representative mechanisms, not exclusive capabilities. BFV implementations can use modulus switching, BGV and CKKS can support bootstrapping, and TFHE can perform linear operations without bootstrapping every individual step. The important distinction is how each mechanism preserves its own correctness invariant.</p>
+<h2>7. Packing, rotations and the shape of a circuit</h2>
+<p>Ring-based schemes can exploit SIMD packing, allowing a single ciphertext operation to process many independent slots. For an inner product of two packed vectors, slotwise multiplication is followed by rotations and additions. With 512 suitably arranged slots, nine doubling stages suffice to sum the products.</p>
+\[\langle a,b\rangle=\sum_{i=0}^{511}a_i b_i.\]
+<p>Rotations are implemented using ring automorphisms and key switching. They are not free memory rearrangements. Their evaluation keys may occupy significant storage, and a layout that minimises rotations can be more valuable than one that minimises scalar arithmetic.</p>
+<p>TFHE typically exploits parallelism across discrete ciphertexts and bootstraps rather than the same packed arithmetic model. There are packing and amortisation techniques for TFHE-style constructions, so this distinction is not absolute. Nevertheless, comparing a single TFHE bootstrap with a packed CKKS multiplication without accounting for the number of useful outputs is misleading.</p>
+<h2>8. A worked application: biometric verification</h2>
+<p>Suppose two biometric embeddings contain 512 coordinates and the goal is to return a threshold decision on their squared Euclidean distance.</p>
+\[D(a,b)=\|a\|^2+\|b\|^2-2\langle a,b\rangle.\]
+<p>BFV or BGV can evaluate the distance exactly after quantisation, provided the plaintext modulus prevents unintended wraparound. If each integer coordinate lies between −127 and 127, the maximum squared distance is \(512\cdot254^2=33,032,192\). A modulus greater than this bound permits an unsigned representation of the distance; centred signed comparisons may require a larger range. The quantisation error relative to the original biometric vectors must still be assessed.</p>
+<p>CKKS can instead evaluate the distance directly on approximate numerical embeddings. Its error budget must be related to the threshold: if the total numerical error is bounded by epsilon, decisions within epsilon of the threshold cannot be guaranteed by that bound alone. A protocol might explicitly handle this uncertainty rather than silently returning a potentially unstable classification.</p>
+<p>TFHE can implement a discrete threshold function once the distance is represented in an appropriate integer encoding. A hybrid architecture may therefore perform the packed arithmetic in BFV or CKKS and transfer the result into a TFHE-compatible representation for comparison. Such conversion is itself a cryptographic computation, not merely a cast between programming-language types.</p>
+<div class="table-wrapper"><table><thead><tr><th>Workload</th><th>Natural starting point</th><th>Key consideration</th></tr></thead><tbody><tr><td>Exact counts and sums</td><td>BFV / BGV</td><td>Plaintext range</td></tr><tr><td>Dense numerical inference</td><td>CKKS</td><td>Precision and depth</td></tr><tr><td>Discrete comparisons</td><td>TFHE</td><td>Input domain and bootstrap count</td></tr><tr><td>Distance plus threshold</td><td>Arithmetic scheme + TFHE</td><td>Conversion cost and trust model</td></tr></tbody></table></div>
+<h2>9. Scheme switching is a cryptographic operation</h2>
+<p>Even when two schemes use related lattice assumptions, their ciphertexts may have different moduli, dimensions, secret distributions, scales and message encodings. A conversion must preserve the intended message while controlling noise and ensuring that the evaluator does not learn the plaintext.</p>
+<p>Sample extraction can convert a ring ciphertext into an LWE ciphertext encrypting a selected coefficient. It does not automatically extract an arbitrary CKKS SIMD slot, because slots are defined through an embedding rather than individual polynomial coefficients. Slot-to-coefficient transformations, modulus conversion, key switching and rounding may be necessary. The security of auxiliary conversion keys must also be included in the analysis.</p>
+<p>A useful design principle is to minimise the number of conversions. Switching schemes after every nonlinear operation can eliminate the performance advantage of packed arithmetic. Conversely, forcing every operation into one scheme can lead to unnecessarily deep polynomial approximations or expensive discrete arithmetic.</p>
+<h2>10. Choosing parameters and evaluating security</h2>
+<p>All four families require concrete parameter analysis. A larger ciphertext modulus can support more arithmetic levels, but for fixed dimension and error distribution it may weaken lattice security. A larger ring dimension may restore the security margin while increasing computation and memory. Evaluation keys introduce additional samples and sometimes secret-dependent encryptions whose assumptions must be justified.</p>
+<p>Correctness criteria also differ. Exact arithmetic schemes require a sufficiently small probability of decryption failure and an appropriate plaintext range. CKKS requires an application-level numerical error budget. TFHE requires a failure probability compatible with the total number of bootstraps: if B operations each fail with probability at most p, the union bound gives a total failure probability at most Bp, without requiring independence.</p>
+<p>A meaningful comparison should report security targets, parameter sets, circuit depth, precision, packing utilisation, evaluation-key size, memory consumption and end-to-end latency. A benchmark that changes these conditions across schemes is not a controlled comparison.</p>
+<h2>11. Confidentiality is not the whole security problem</h2>
+<p>None of these decryption invariants proves that the evaluator executed the requested circuit. A malicious server may return a valid ciphertext containing an incorrect result. Moreover, the party receiving a decrypted output may learn sensitive information through repeated queries, and circuit privacy may be required when the evaluated function is itself confidential.</p>
+<p>Verifiable computation, homomorphic authentication, threshold key management and output-access policies address different aspects of these problems. In particular, authentication of CKKS computations must account for approximation and rescaling, whereas authentication of exact modular computations can often be formulated using exact algebraic relations. These distinctions motivate research beyond the confidentiality guarantees of FHE itself.</p>
+<h2>Conclusion</h2>
+<p>BFV and BGV provide exact modular arithmetic, CKKS provides approximate numerical computation, and TFHE offers a powerful approach to discrete functions through programmable bootstrapping. Their differences arise from the mathematical representation of messages and the mechanisms used to maintain correctness.</p>
+<p>The most effective encrypted applications are designed around these representations from the beginning. Choosing the right scheme means understanding not only the function to be evaluated, but also its numerical semantics, data layout, security model and acceptable error. In some cases the best architecture will use more than one scheme; in others a carefully optimised single-scheme circuit will be preferable.</p>
+<h2>References</h2><ol class="article-references">
+<li>J. Fan and F. Vercauteren. <a href="https://eprint.iacr.org/2012/144">Somewhat Practical Fully Homomorphic Encryption.</a> 2012.</li>
+<li>Z. Brakerski, C. Gentry and V. Vaikuntanathan. <a href="https://eprint.iacr.org/2011/277">(Leveled) Fully Homomorphic Encryption without Bootstrapping.</a> ITCS, 2012.</li>
+<li>J. H. Cheon, A. Kim, M. Kim and Y. Song. <a href="https://eprint.iacr.org/2016/421">Homomorphic Encryption for Arithmetic of Approximate Numbers.</a> ASIACRYPT, 2017.</li>
+<li>I. Chillotti, N. Gama, M. Georgieva and M. Izabachène. <a href="https://eprint.iacr.org/2018/421">TFHE: Fast Fully Homomorphic Encryption over the Torus.</a> Journal of Cryptology, 2020.</li>
+<li>HomomorphicEncryption.org. <a href="https://homomorphicencryption.org/standard/">Homomorphic Encryption Standard and Security Guidelines.</a></li>
+<li>Microsoft. <a href="https://github.com/microsoft/SEAL">Microsoft SEAL.</a></li>
+<li>OpenFHE. <a href="https://github.com/openfheorg/openfhe-development">OpenFHE library.</a></li>
+</ol><p class="article-note">The views expressed in this article are personal. Numerical examples illustrate arithmetic and correctness considerations; they are not recommended cryptographic parameter sets or measured benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

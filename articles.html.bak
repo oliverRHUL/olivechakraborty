@@ -69,6 +69,84 @@
 
         <div class="articles-grid">
 
+        <!-- Homomorphic Encryption: Computing Without Seeing the Data -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Homomorphic Encryption
+            </div>
+
+            <h3>
+                <a href="articles/homomorphic-encryption-introduction.html">
+                    Homomorphic Encryption: Computing Without Seeing the Data
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                An introduction to homomorphic encryption, encrypted arithmetic, noise, bootstrapping, practical applications and the distinction between confidentiality and computation integrity.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/homomorphic-encryption-introduction.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
+        <!-- Beyond Lattices: The Search for Alternative Post-Quantum Cryptography -->
+
+        <article class="card article-card reveal">
+
+            <div class="article-category">
+                Post-Quantum Cryptography
+            </div>
+
+            <h3>
+                <a href="articles/beyond-lattices.html">
+                    Beyond Lattices: The Search for Alternative Post-Quantum Cryptography
+                </a>
+            </h3>
+
+            <div class="article-card-meta">
+                December 2026 · Technical Deep Dive
+            </div>
+
+            <p>
+                A comparative mathematical exploration of code-based, hash-based, multivariate, isogeny-based and proof-based post-quantum cryptography, including the challenge of diversifying advanced cryptographic functionality.
+            </p>
+
+            <div class="article-tags">
+
+            </div>
+
+            <div class="article-card-footer">
+
+                <a href="articles/beyond-lattices.html"
+                   class="btn btn-secondary">
+                    Read Article &rarr;
+                </a>
+
+            </div>
+
+        </article>
+
+
+
         <!-- The Rise and Fall of SIKE: Lessons for Post-Quantum Cryptography -->
 
         <article class="card article-card reveal">
