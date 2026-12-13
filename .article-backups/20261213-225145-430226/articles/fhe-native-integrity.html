@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>The Missing Piece in Fully Homomorphic Encryption: Integrity | Olive Chakraborty</title>
+<meta content="A technical exploration of native FHE ciphertext authentication, gadget decomposition, relinearisation, modulus transitions, bootstrapping and integrity security definitions." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Integrity &amp; Verifiable Computation" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="4" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="FHE,Integrity,Ciphertext Authentication,Key Switching,Rescaling,Bootstrapping,Verifiable Computation" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>The Missing Piece in Fully Homomorphic Encryption: Integrity</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Fully homomorphic encryption (FHE) changes where sensitive computations can take place. A server can process encrypted records without possessing the secret key. Yet the server still controls the execution: it can omit an operation, substitute an input, use an obsolete evaluation key or return an unrelated ciphertext. Confidentiality does not prevent any of these behaviours.</p>
+<p>Previous articles examined proofs and homomorphic signatures as tools for addressing this problem. Here the focus is narrower: what would it mean to make authentication a native companion to the ciphertext itself? The difficulty is that FHE evaluation involves far more than addition and multiplication in a plaintext ring.</p>
+<h2>1. Defining the authenticated state</h2>
+<p>Consider an RLWE-based ciphertext at modulus \(Q\), represented by \(c=(c_0,c_1)\in R_Q^2\), where \(R_Q=\mathbb Z_Q[X]/(X^N+1)\). A typical decryption phase is \(c_0+c_1s\). Its interpretation depends on the scheme, encoding and parameters.</p>
+<p>An authenticated state could be represented abstractly by \((c,\sigma,\mu)\), where \(\sigma\) is an authentication object and \(\mu\) identifies the computational context. The context should bind the parameter set, key identifier, dataset, input labels, modulus level and intended program. It is not enough to authenticate two polynomials while leaving their interpretation under the control of an adversarial evaluator.</p>
+<p>For each supported operation \(T\), an evaluator should be able to derive a new state whose ciphertext is the prescribed transformation of its authenticated predecessors. Verification must reject a substituted result even if it is a syntactically valid ciphertext. The exact representation and verification interface are design choices, not consequences of FHE security.</p>
+<h2>2. Addition is only the starting point</h2>
+<p>At a common modulus and compatible encoding, ciphertext addition is straightforward:</p>
+\[c+c'=(c_0+c'_0,c_1+c'_1)\pmod Q.\]
+<p>A linear authentication relation can often be evaluated using the same coefficients. For instance, if a public linear map sends authentication vectors to ciphertext-dependent targets, addition preserves the corresponding linear equation. However, a secure construction must also bind the input labels and enforce authentication bounds. Otherwise an adversary may solve a public equation without possessing legitimate authentication objects.</p>
+<p>Even addition becomes less trivial when operands have different levels or scales. Aligning them can require extra transformations. A verifier that checks only the final addition may overlook an unauthorised alignment step. The authenticated program should describe the relevant representation changes or specify an unambiguous policy for them.</p>
+<h2>3. Multiplication changes the ciphertext structure</h2>
+<p>Before relinearisation, multiplying two two-component ciphertexts produces three components:</p>
+\[d_0=c_0c'_0,\qquad d_1=c_0c'_1+c_1c'_0,\qquad d_2=c_1c'_1.\]
+\[d_0+d_1s+d_2s^2=(c_0+c_1s)(c'_0+c'_1s).\]
+<p>This identity describes the raw ring product, not the entire multiplication algorithm of every FHE scheme. BFV, for example, requires scheme-specific scale management. A native authentication mechanism must account for the actual algorithm rather than silently replacing it with the simpler identity.</p>
+<p>The intermediate ciphertext also belongs to a different module from the original ciphertext. Authentication designed for a fixed two-component message space must either support this expansion or authenticate the complete multiplication and relinearisation as a single transition. The second choice may simplify the public interface but does not eliminate the underlying verification obligations.</p>
+<h2>4. Gadget decomposition and relinearisation</h2>
+<p>Let \(d_2=\sum_j g_j u_j\pmod Q\) be a gadget decomposition, and suppose the relinearisation key contains pairs satisfying</p>
+\[b_j+a_js=g_js^2+e_j\pmod Q.\]
+<p>The evaluator constructs</p>
+\[c_0^{\mathrm{new}}=d_0+\sum_j u_jb_j,\qquad c_1^{\mathrm{new}}=d_1+\sum_j u_ja_j.\]
+<p>The resulting decryption phase equals the original three-component phase plus \(\sum_j u_je_j\). This explains why the size of the gadget digits matters for correctness. A verifier must bind the decomposition to the authenticated input and enforce whatever digit bounds the algorithm requires. If canonical decomposition is part of the statement, it must enforce that as well.</p>
+<p>Checking only reconstruction modulo \(Q\) is insufficient: many digit vectors may reconstruct the same element. Conversely, requiring a particular canonical representation may be unnecessary if the specification permits any bounded decomposition. The security statement should distinguish these cases. Evaluation keys must also be bound to the intended key and parameter context; authenticating arithmetic with an arbitrary substituted key does not establish the intended computation.</p>
+<h2>5. Modulus changes and rounding</h2>
+<p>Many leveled schemes evaluate over a chain of moduli. In a simplified CKKS rescaling step with \(Q=qQ'\), each coefficient is transformed by</p>
+\[c_i'=\lfloor c_i/q\rceil\pmod {Q'}.\]
+<p>For consistent integer representatives, the rounding residual \(r_i=c_i-q\lfloor c_i/q\rceil\) satisfies \(|r_i|\leq q/2\). A modular equality alone does not establish this bound or the prescribed tie-breaking convention. In implementations using residue number systems, the actual transition may be expressed through basis conversion and modular operations rather than explicit large-integer division.</p>
+<p>Authentication must follow the changing domain. Reducing an authentication equation modulo a smaller modulus may preserve an algebraic identity, but it does not automatically preserve binding or unforgeability. Security parameters and verification bounds must remain valid at every supported level. Moreover, exact authentication of the rounding operation does not prove that the resulting approximate plaintext is sufficiently accurate.</p>
+<div class="table-wrapper"><table><thead><tr><th>Transformation</th><th>What integrity must establish</th></tr></thead><tbody><tr><td>Addition</td><td>Correct operands, level and linear relation</td></tr><tr><td>Multiplication</td><td>Correct ring products and scheme-specific scaling</td></tr><tr><td>Gadget decomposition</td><td>Reconstruction and required digit bounds</td></tr><tr><td>Relinearisation / key switching</td><td>Correct auxiliary keys and digit-dependent products</td></tr><tr><td>Rescaling</td><td>Correct modulus transition and rounding</td></tr><tr><td>Bootstrapping</td><td>Correct refresh circuit, parameters and output representation</td></tr></tbody></table></div>
+<h2>6. Bootstrapping does not automatically refresh authentication</h2>
+<p>Bootstrapping refreshes an FHE ciphertext by homomorphically evaluating a decryption-related function. Depending on the scheme, it may also evaluate a lookup table or an approximate modular reduction. An authenticated bootstrap must establish that the prescribed transformation was performed using the correct bootstrapping material.</p>
+<p>There are two distinct resource budgets: encryption noise and authentication complexity. A lattice-based authentication object may have a growing norm, while a proof-based object may require an increasingly expensive prover. Refreshing encryption noise does not imply that either authentication cost is reset. Even a fully homomorphic encryption scheme combined with a leveled homomorphic signature may therefore yield only leveled authenticated computation.</p>
+<p>One possible research direction is to use a proof to certify a transition between authentication epochs. Another is to design authentication whose supported transformations include a suitable refresh mechanism. Neither possibility follows automatically from existing bootstrapping correctness; each requires a separate security argument.</p>
+<h2>7. A security definition for the complete evaluation</h2>
+<p>Suppose a dataset identifier \(\tau\) binds authenticated ciphertexts \(c_1,\ldots,c_n\), and \(P\) specifies a deterministic ciphertext program. A simplified wrong-result security experiment asks an adversary to produce \((c^*,\sigma^*)\) such that</p>
+\[\operatorname{Verify}(vk,\tau,P,c^*,\sigma^*)=1,\qquad c^*\ne P(c_1,\ldots,c_n).\]
+<p>Security requires negligible success probability for efficient adversaries. This is only a starting point: a complete definition must handle adaptive signing queries, fresh labels, maliciously chosen auxiliary data and the precise admissible program class. Randomised evaluation requires a relation defining permissible outputs instead of equality with one deterministic execution.</p>
+<p>It is also essential to distinguish an exact ciphertext result from an exact execution trace. If two implementations produce the same ciphertext, output authentication alone cannot distinguish them. If the application requires evidence about intermediate steps, those steps must be incorporated into the verified relation. Conversely, authenticating every intermediate state may be unnecessary when the application only cares about the final result.</p>
+<h2>8. Native authentication, external proofs or a combination?</h2>
+<p>Native authentication seeks to exploit the algebraic structure already used by FHE. Its attraction is that authentication may evolve through local operations rather than requiring a separate proof of an entire execution trace. Its difficulty is supporting non-polynomial representation changes, controlling authentication growth and proving security across parameter transitions.</p>
+<p>External proof systems offer a more general way to express a computation as a relation. Their cost depends on the arithmetic representation, constraint system and proof construction. A proof over an unrelated field may require expensive range and carry constraints, but specialised proof systems can reduce that mismatch. Generality is not synonymous with inefficiency, just as native arithmetic is not synonymous with cheap verification.</p>
+<div class="table-wrapper"><table><thead><tr><th>Architecture</th><th>Potential benefit</th><th>Open cost or obligation</th></tr></thead><tbody><tr><td>Native homomorphic authentication</td><td>Local evolution in compatible arithmetic</td><td>Function support, bounds and security</td></tr><tr><td>External proof</td><td>Flexible verification relation</td><td>Trace representation and prover cost</td></tr><tr><td>Hybrid</td><td>Specialised treatment of difficult transitions</td><td>Binding between proof and authentication domains</td></tr></tbody></table></div>
+<p>A hybrid architecture might authenticate linear and polynomial operations directly while using proofs for decomposition or rounding. Such a design must ensure that the proof refers to precisely the authenticated inputs and outputs, rather than merely demonstrating that some unrelated valid transition exists.</p>
+<h2>9. Measuring the real overhead</h2>
+<p>Consider a circuit with \(A\) additions, \(M\) multiplications, \(K\) key switches and \(B\) bootstraps. A first-order accounting model for extra evaluator time is</p>
+\[T_{\mathrm{extra}}\approx A t_A+M t_M+K t_K+B t_B.\]
+<p>The terms represent authentication overhead per operation, not measured constants. Real costs depend on level, batching, decomposition size, parallelism and memory traffic. A benchmark should report setup and key sizes, initial authentication, incremental evaluation, verification, peak memory and communication. It should compare identical security targets and equivalent computation semantics.</p>
+<p>Correctness experiments should include honest computations near parameter limits. Tampering experiments should include changed coefficients, substituted keys, reordered inputs, invalid decompositions and replayed contexts. Such tests can reveal implementation errors but cannot replace a cryptographic security proof.</p>
+<h2>10. Integrity as part of the system architecture</h2>
+<p>Verification should take place before an authorised decryption or result-release operation. In a distributed setting, each decryption participant may need evidence that the requested ciphertext belongs to an approved computation. A valid authentication object for an arbitrary supported program is not itself authorisation to release its result.</p>
+<p>Finally, integrity does not guarantee availability, prevent leakage from legitimate repeated queries or establish that the original encrypted measurements were truthful. These are separate system properties. A useful authenticated FHE architecture makes its trust boundaries explicit rather than promising that a single primitive solves every security problem.</p>
+<h2>Conclusion</h2>
+<p>The missing piece is not simply a signature attached to a ciphertext. It is an authentication framework that follows the actual computational semantics of FHE, including auxiliary keys, changing representations and numerical transformations. Designing such a framework requires algebraic compatibility, a precise adversarial model and realistic performance evaluation. The next article examines the additional difficulty introduced by approximate computation: what should verification mean when the intended answer is not an exact algebraic value?</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>Z. Brakerski, C. Gentry and V. Vaikuntanathan. (Leveled) Fully Homomorphic Encryption without Bootstrapping. ITCS, 2012.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li><li>D. Catalano and D. Fiore. Practical Homomorphic MACs for Arithmetic Circuits. EUROCRYPT, 2013.</li></ol>
+<p class="article-note">The views expressed here are personal. The equations illustrate design requirements rather than a complete secure construction.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>

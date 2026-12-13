@@ -269,6 +269,28 @@
     "readingTime": 2
   },
   {
+    "category": "Integrity & Verifiable Computation",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 6,
+    "date": "2026-12-13",
+    "tags": [
+      "FHE",
+      "Verifiable Computation",
+      "STARKs",
+      "AIR",
+      "RNS",
+      "NTT",
+      "Recursive Proofs",
+      "Non-Native Arithmetic"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Proving the Correctness of Encrypted Computation",
+    "description": "A technical exploration of proofs for FHE evaluation, non-native arithmetic, RNS, NTT, AIR, recursive proofs and end-to-end verification costs.",
+    "url": "articles/proving-encrypted-computation.html",
+    "readingTime": 8
+  },
+  {
     "category": "Post-Quantum Cryptography",
     "type": "Technical Deep Dive",
     "difficulty": "Advanced",

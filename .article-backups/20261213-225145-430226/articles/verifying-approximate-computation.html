@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Can Approximate Computation Be Cryptographically Verified? | Olive Chakraborty</title>
+<meta content="A mathematical exploration of CKKS error propagation, numerical tolerances, approximate unforgeability and cryptographic verification of approximate computation." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Integrity &amp; Verifiable Computation" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="5" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="CKKS,Approximate Arithmetic,Homomorphic Authentication,Error Analysis,Verifiable Computation,Unforgeability" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>Can Approximate Computation Be Cryptographically Verified?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>In exact arithmetic, a verifier can ask whether a result equals a prescribed function of authenticated inputs. In numerical computing, that question is often too restrictive. Floating-point arithmetic, polynomial approximations and approximate homomorphic encryption all introduce errors even when the evaluator behaves honestly. Yet accepting any sufficiently close result is not automatically a secure alternative.</p>
+<p>CKKS makes this tension especially visible: its ciphertext operations are discrete algebraic transformations, while the quantities represented by those ciphertexts are approximate real or complex numbers. A useful verification framework must distinguish these two layers.</p>
+<h2>1. Two notions of correctness</h2>
+<p>Let \(z\) denote the intended input vector, \(f\) the mathematical function and \(\widehat y\) the decoded output. Numerical correctness may be expressed as</p>
+\[\|\widehat y-f(z)\|\leq \delta.\]
+<p>By contrast, execution integrity may require that an output ciphertext \(c_*\) belongs to the set of permitted outputs of a prescribed evaluation algorithm:</p>
+\[c_*\in\{\operatorname{Eval}(ek,P,c;r):r\in\mathcal R\}.\]
+<p>Here \(P\) specifies the actual computational program and \(r\) represents permitted randomness. These statements are distinct. An exact proof of execution does not establish a useful numerical accuracy bound unless the program and parameters have also been analysed. A numerical accuracy guarantee does not establish that the specified execution occurred.</p>
+<h2>2. Where approximation enters CKKS</h2>
+<p>CKKS encodes complex slot values into a polynomial using a scale \(\Delta\). In simplified notation, the decryption phase is \(m+e\) modulo the ciphertext modulus, where \(m\) represents the scaled encoding and \(e\) is encryption-related error. Assuming no harmful modular wraparound, decoding yields an approximation to the intended slots. Encoding itself involves rounding.</p>
+<p>Multiplication increases the scale, and rescaling reduces it by dropping a modulus factor. For a coefficient represented consistently as an integer, a rescaling step has the form</p>
+\[a'=\lfloor a/q\rceil,\qquad a'=a/q+\rho,\quad |\rho|\leq 1/2.\]
+<p>The coefficient rounding error is not directly a slot error of the same magnitude. Decryption combines ciphertext components with the secret key, and decoding applies an embedding and scale normalisation. A rigorous bound must account for these transformations. Bootstrapping may introduce further approximation through polynomial evaluation of modular reduction.</p>
+<h2>3. Error propagation is program dependent</h2>
+<p>Suppose two scalar inputs are represented by \(x+e_x\) and \(y+e_y\), with absolute errors bounded by \(\epsilon_x\) and \(\epsilon_y\). Addition gives an error bounded by their sum. Multiplication gives</p>
+\[(x+e_x)(y+e_y)-xy=xe_y+ye_x+e_xe_y.\]
+\[|e_{\mathrm{mul}}|\leq |x|\epsilon_y+|y|\epsilon_x+\epsilon_x\epsilon_y.\]
+<p>For example, if both errors are at most \(10^{-5}\), and the input magnitudes are bounded by 2 and 3, the multiplication error is at most \(5\times10^{-5}+10^{-10}\), before accounting for additional implementation errors. The same input precision may therefore produce very different output precision depending on the circuit.</p>
+<p>More generally, if a function is Lipschitz continuous on the relevant domain with constant \(L\), input perturbation contributes at most \(L\|e\|\) to output error. This bound is useful only when the domain and constant are justified. Polynomial approximations to nonlinear functions add their own approximation error, distinct from CKKS arithmetic error.</p>
+<h2>4. Choosing a meaningful tolerance</h2>
+<p>Absolute error is useful near zero, whereas relative error measures accuracy in proportion to the magnitude of the reference value. A mixed criterion can avoid division by zero:</p>
+\[|\widehat y-y|\leq \delta_{\mathrm{abs}}+\delta_{\mathrm{rel}}|y|.\]
+<p>For vectors, the choice of norm matters. An average error can conceal a large deviation in a single slot. A maximum norm protects every slot individually but may impose a more demanding accuracy target. The verifier must bind the chosen norm, units and tolerance to the authorised program rather than accepting parameters supplied by the evaluator.</p>
+<div class="table-wrapper"><table><thead><tr><th>Criterion</th><th>Useful for</th><th>Limitation</th></tr></thead><tbody><tr><td>Absolute error</td><td>Fixed physical or numerical units</td><td>May be too strict for large values</td></tr><tr><td>Relative error</td><td>Scale-dependent precision</td><td>Unstable near zero</td></tr><tr><td>Maximum slot error</td><td>Per-coordinate guarantees</td><td>Requires control of worst-case error</td></tr><tr><td>Decision margin</td><td>Classification and threshold tests</td><td>May require an inconclusive region</td></tr></tbody></table></div>
+<h2>5. What should constitute a forgery?</h2>
+<p>One possible research objective is approximate semantic unforgeability. Given authenticated inputs and an authorised program, an adversary should have negligible probability of producing an accepted output whose decoded value falls outside a specified neighbourhood of the intended result. An illustrative winning condition is</p>
+\[\operatorname{Verify}(vk,P,c_*,\sigma_*)=1\quad\land\quad\|\operatorname{Decode}(\operatorname{Dec}(sk,c_*))-f(z)\|&gt;\delta(P).\]
+<p>This is a design objective, not a complete security definition. A formal game must specify signing queries, dataset identifiers, input labels, key access, admissible programs, malformed ciphertext handling and how the challenger determines the reference input. It must also address probabilistic correctness failures. If the goal includes exact ciphertext provenance, the winning condition must additionally capture unauthorised ciphertext transformations, even when their numerical outputs happen to be close.</p>
+<p>Approximate semantic integrity deliberately permits some deviations. An adversary that introduces a small bias within the tolerance may not win that game. Whether this is acceptable depends on the application. Exact execution integrity is stronger in this particular respect, but it needs a separate numerical correctness analysis to imply accuracy.</p>
+<h2>6. Why local tolerance is not enough</h2>
+<p>Consider a sequence of transitions that each permits an additive deviation of magnitude at most \(\eta\). Even in a simple additive chain, deviations can accumulate to \(T\eta\) after \(T\) steps. With amplification factor \(L\), a conservative recurrence is</p>
+\[E_{i+1}\leq LE_i+\eta,\qquad E_T\leq L^TE_0+\eta\sum_{j=0}^{T-1}L^j.\]
+<p>An adversary need not choose independent, centred errors. It can select deviations that reinforce one another whenever the verification rules permit them. Consequently, empirical estimates based on independent random rounding errors cannot automatically justify adversarial tolerance. A secure design needs a global error policy or a proof that local bounds compose under the authorised circuit.</p>
+<h2>7. Exact proofs of approximate algorithms</h2>
+<p>One approach is to prove exact execution of the discrete algorithm implementing approximate arithmetic. A proof of rescaling, for example, can enforce an integer quotient, a bounded remainder and the required rounding convention. Ring arithmetic, residue basis conversions and evaluation keys must be bound to the same statement.</p>
+<p>This approach avoids relaxing cryptographic soundness merely because the numerical output is approximate. Its limitation is that the proof must represent the actual algorithm, potentially including expensive non-native arithmetic. It also does not prove that the chosen polynomial approximation is appropriate on the real input domain. That obligation can be addressed separately through certified approximation bounds and authenticated input-domain assumptions.</p>
+<h2>8. Homomorphic authentication with bounded error</h2>
+<p>A different research direction is to design authentication relations that tolerate prescribed representation errors. A generic verifier might check a relation of the form</p>
+\[A\sigma-t=e\pmod Q,\qquad \|e\|\leq B.\]
+<p>Here the residual is interpreted using a specified representative and norm. This equation alone is not a signature scheme. A secure construction needs a mechanism binding the target to authenticated inputs and the program, as well as appropriate hardness assumptions and bounds on the authentication object itself.</p>
+<p>Increasing the residual bound enlarges the set of accepted relations. It may change the underlying computational problem faced by a forger. Moreover, a small residual in a modular coefficient norm need not imply a small decoded error. A security proof must connect the accepted relation to the intended notion of integrity, rather than identifying these two error measures by assumption.</p>
+<div class="table-wrapper"><table><thead><tr><th>Approach</th><th>Guarantee sought</th><th>Additional obligation</th></tr></thead><tbody><tr><td>Exact execution proof</td><td>Prescribed discrete computation</td><td>Numerical error analysis</td></tr><tr><td>Approximate semantic verification</td><td>Output within authorised tolerance</td><td>Soundness under adversarial perturbations</td></tr><tr><td>Native bounded-error authentication</td><td>Authenticated algebraic transitions</td><td>Binding, norm growth and security across levels</td></tr></tbody></table></div>
+<h2>9. A concrete example: encrypted biometric decisions</h2>
+<p>Suppose a comparison accepts when a distance \(d\) is at most a threshold \(\tau\). If a verified approximate distance \(\widehat d\) has a certified error at most \(\delta\), then a conservative decision policy is</p>
+\[\widehat d+\delta\leq\tau\ \Longrightarrow\ \text{accept},\]
+\[\widehat d-\delta&gt;\tau\ \Longrightarrow\ \text{reject}.\]
+<p>Otherwise the result is inconclusive under the available bound. A system might repeat the computation at higher precision or follow a separately authorised fallback procedure. This margin is a numerical guarantee, not a guarantee of biometric accuracy: false matches and false non-matches due to the underlying recognition model remain separate concerns.</p>
+<p>The same principle applies to encrypted medical risk scores and machine-learning classifications. A tiny numerical error may be irrelevant far from a decision boundary but decisive near it. Releasing the score or the margin can itself reveal information, so the disclosure policy must also be considered.</p>
+<h2>10. Towards a rigorous evaluation methodology</h2>
+<p>Experiments should report the numerical error against a high-precision reference, the theoretical error budget, the probability of honest verification failure, and the computational cost of authentication. Tests should include values near zero, large intermediate magnitudes, deep circuits, modulus transitions and decision boundaries. Adversarial tests should include systematic biases, substituted inputs and altered tolerance parameters.</p>
+<p>Observed rejection rates are useful implementation evidence but cannot establish negligible forgery probability. Likewise, a high average number of accurate bits does not establish a worst-case bound. The cryptographic security argument and numerical analysis must be developed together, while keeping their assumptions explicit.</p>
+<h2>Conclusion</h2>
+<p>Approximate computation does not require approximate cryptographic soundness. Exact verification of an approximate algorithm is one coherent approach; deliberately tolerance-based authentication is another, with different security obligations. The important research challenge is to define precisely what deviations are permitted, how they compose, and how the resulting guarantees relate to the application. A useful framework must make numerical uncertainty explicit without turning it into an uncontrolled opportunity for manipulation.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li><li>J. H. Cheon, K. Han, A. Kim, M. Kim and Y. Song. Bootstrapping for Approximate Homomorphic Encryption. EUROCRYPT, 2018.</li><li>N. J. Higham. Accuracy and Stability of Numerical Algorithms. Second edition, SIAM, 2002.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>D. Catalano and D. Fiore. Practical Homomorphic MACs for Arithmetic Circuits. EUROCRYPT, 2013.</li></ol>
+<p class="article-note">The views expressed here are personal. The proposed verification objectives are illustrative research directions, not established security definitions or complete constructions.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>
