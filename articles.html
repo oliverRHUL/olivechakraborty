@@ -1,59 +1,195 @@
-<section>
-    <div class="container">
+<!DOCTYPE html>
+<html lang="en">
 
-        <div class="section-title">
-            <h2>Articles & Perspectives</h2>
-        </div>
+<head>
 
-        <p>
-            Perspectives on modern cryptography,
-            emerging security threats, research
-            developments and technological transitions.
-        </p>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-        <div class="card">
+<title>Articles | Olive Chakraborty</title>
 
-            <p>December 2026 · Post-Quantum Cryptography</p>
+<meta name="description"
+      content="Articles and perspectives on cryptography, post-quantum security, homomorphic encryption and cryptanalysis.">
 
-            <h3>
-                Post-Quantum Cryptography:
-                Why the Migration Can No Longer Wait
-            </h3>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-            <p>
-                An examination of the transition towards
-                quantum-resistant cryptography, emerging
-                cryptanalytic threats and the importance
-                of crypto-agility.
-            </p>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet">
 
-            <a href="articles/pqc-migration.html"
-               class="btn btn-secondary">
-                Read Article →
-            </a>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/navigation.css">
+<link rel="stylesheet" href="assets/articles.css">
 
-        </div>
+</head>
 
-        <div class="card">
+<body>
 
-            <p>December 2026 · AI & Cryptanalysis</p>
+<canvas id="lattice"></canvas>
 
-            <h3>
-                Has AI Broken Cryptography?
-            </h3>
+<!-- Navigation -->
 
-            <p>
-                Understanding recent developments in
-                AI-assisted cryptanalysis and their
-                implications for modern cryptography.
-            </p>
+<nav>
+    <div class="nav-container">
 
-            <a href="articles/anthropic-cryptanalysis.html"
-               class="btn btn-secondary">
-                Read Article →
-            </a>
+        <a href="index.html" class="logo">
+            Dr. Olive Chakraborty
+        </a>
 
-        </div>
+        <div id="shared-navigation"></div>
 
     </div>
+</nav>
+
+<!-- Page introduction -->
+
+<section class="page-hero">
+
+    <div class="container">
+
+        <h2>Articles &amp; Perspectives</h2>
+
+        <p class="hero-description">
+            Thoughts and perspectives on modern cryptography,
+            emerging security challenges, recent research
+            developments and the evolution of digital security.
+        </p>
+
+    </div>
+
 </section>
+
+<!-- Articles -->
+
+<section class="articles-section">
+
+    <div class="container">
+
+        <div class="year-heading">2026</div>
+
+        <div class="articles-grid">
+
+            <!-- PQC Migration -->
+
+            <article class="card article-card reveal">
+
+                <div class="article-category">
+                    Post-Quantum Cryptography
+                </div>
+
+                <h3>
+                    <a href="articles/pqc-migration.html">
+                        Post-Quantum Cryptography:
+                        Why the Migration Can No Longer Wait
+                    </a>
+                </h3>
+
+                <div class="article-card-meta">
+                    December 2026
+                </div>
+
+                <p>
+                    An examination of the transition towards
+                    quantum-resistant cryptography, the challenges
+                    of migrating existing digital infrastructures,
+                    and the growing importance of hybrid
+                    cryptography and crypto-agility.
+                </p>
+
+                <div class="article-tags">
+
+                    <span>PQC</span>
+                    <span>NIST</span>
+                    <span>Crypto-Agility</span>
+
+                </div>
+
+                <div class="article-card-footer">
+
+                    <a href="articles/pqc-migration.html"
+                       class="btn btn-secondary">
+                        Read Article &rarr;
+                    </a>
+
+                </div>
+
+            </article>
+
+            <!-- Anthropic Cryptanalysis -->
+
+            <article class="card article-card reveal">
+
+                <div class="article-category">
+                    AI &amp; Cryptanalysis
+                </div>
+
+                <h3>
+                    <a href="articles/anthropic-cryptanalysis.html">
+                        Has AI Broken Cryptography?
+                        Understanding Anthropic's Recent Discoveries
+                    </a>
+                </h3>
+
+                <div class="article-card-meta">
+                    December 2026
+                </div>
+
+                <p>
+                    A cryptographic perspective on AI-assisted
+                    mathematical discoveries, their implications
+                    for lattice-based cryptography, and the
+                    distinction between theoretical advances
+                    and practical security threats.
+                </p>
+
+                <div class="article-tags">
+
+                    <span>Artificial Intelligence</span>
+                    <span>Cryptanalysis</span>
+                    <span>Lattices</span>
+
+                </div>
+
+                <div class="article-card-footer">
+
+                    <a href="articles/anthropic-cryptanalysis.html"
+                       class="btn btn-secondary">
+                        Read Article &rarr;
+                    </a>
+
+                </div>
+
+            </article>
+
+        </div>
+
+        <p class="articles-disclaimer">
+            The views and perspectives expressed in these articles
+            are personal and do not necessarily represent those
+            of my affiliated institutions.
+        </p>
+
+    </div>
+
+</section>
+
+<!-- Footer -->
+
+<footer>
+
+    <div class="container">
+
+        <p>
+            &copy; 2026 Olive Chakraborty &middot; CEA LIST
+        </p>
+
+    </div>
+
+</footer>
+
+<script src="assets/script.js"></script>
+<script src="assets/navigation.js"></script>
+
+</body>
+
+</html>
