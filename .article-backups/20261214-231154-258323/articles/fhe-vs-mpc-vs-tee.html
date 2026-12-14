@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>FHE vs MPC vs Trusted Execution Environments | Olive Chakraborty</title>
+<meta content="A comparative analysis of FHE, MPC and trusted execution environments, covering trust assumptions, security, performance, hybrid protocols and post-quantum considerations." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="6" name="article-order"/>
+<meta content="2026-12-14" name="article-date"/>
+<meta content="FHE,MPC,TEE,Confidential Computing,Secret Sharing,Remote Attestation,Hybrid Protocols,Post-Quantum Cryptography" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>FHE vs MPC vs Trusted Execution Environments</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>Three technologies frequently appear in discussions of confidential computing: fully homomorphic encryption (FHE), secure multiparty computation (MPC) and trusted execution environments (TEEs). All can enable computation over sensitive information, but they protect that information through very different mechanisms. Choosing between them requires more than comparing execution times. It requires specifying who may be corrupted, what information may be disclosed and what assumptions remain acceptable throughout the lifetime of the data.</p>
+<h2>1. A common functionality, different trust models</h2>
+<p>Consider organisations holding private inputs \(x_1,\ldots,x_n\) that wish to compute</p>
+\[y=f(x_1,\ldots,x_n).\]
+<p>Ideally, each participant learns only its authorised output and explicitly permitted leakage. In simulation-based cryptography, the adversary's real protocol view should be indistinguishable from a simulated view generated using only the information available in an ideal execution. The precise definition depends on the corruption model, output policy and whether aborts are permitted.</p>
+<p>FHE protects data through encryption during evaluation. MPC distributes computation among participants so that an adversary controlling an allowed subset cannot reconstruct protected inputs. A TEE isolates plaintext computation inside a hardware-backed boundary. These are not identical implementations of the same security definition: the trusted components and adversarial capabilities differ substantially.</p>
+<h2>2. Fully homomorphic encryption: computing on ciphertexts</h2>
+<p>In a conventional single-key FHE architecture, a client encrypts its input and an evaluator computes</p>
+\[c_y=\operatorname{Eval}(evk,f,\operatorname{Enc}(pk,x)).\]
+<p>Correctness requires that decryption recovers the intended result, exactly or within an appropriate approximation bound. The evaluator does not require the secret key. Once the necessary keys and ciphertexts are available, evaluation can proceed without interaction with the client. This is particularly attractive for outsourced batch workloads and geographically separated data owners.</p>
+<p>In an RLWE-based scheme, a ciphertext may have a decryption phase of the form \(c_0+c_1s\) in a polynomial quotient ring. Multiplying ciphertexts produces a term involving \(s^2\), which is typically handled through relinearisation. Noise, scale management and modulus consumption constrain the computation; bootstrapping can restore capacity. These operations introduce costs that have no direct counterpart in ordinary plaintext execution.</p>
+<p>Standard FHE confidentiality does not guarantee that an evaluator followed the requested program. Nor does it prevent a secret-key holder from decrypting other ciphertexts under that key. Threshold decryption, circuit privacy and verifiable evaluation may therefore be necessary, depending on the application.</p>
+<h2>3. MPC: distributing information and computation</h2>
+<p>For a simple additive sharing over a field \(\mathbb F_p\), a secret \(x\) is represented by shares satisfying</p>
+\[x=\sum_{i=1}^{n}x_i\pmod p.\]
+<p>With uniformly random shares subject to this equation, any proper subset of shares reveals no information about the secret. Addition is local. Multiplication, however, generally requires interaction or correlated randomness. A classic example is a Beaver triple: shared values \([a],[b],[c]\) with \(c=ab\). To multiply \([x]\) and \([y]\), the parties open \(d=x-a\) and \(e=y-b\), then compute</p>
+\[[xy]=[c]+d[b]+e[a]+de.\]
+<p>The public term is incorporated according to the sharing convention. Fresh independent masks protect the opened differences. Triple reuse is unsafe, and malicious security requires mechanisms ensuring that shares, openings and preprocessing are valid. Authenticated sharing, as used in the SPDZ family, is one way to achieve this.</p>
+<p>MPC is a broad family, not a single protocol. Garbled circuits, oblivious transfer, secret sharing and HE-assisted preprocessing offer different trade-offs. Some protocols tolerate a dishonest majority, while others obtain better efficiency by assuming an honest majority. Privacy, correctness, fairness and guaranteed output delivery are separate properties.</p>
+<h2>4. TEEs: isolating plaintext execution</h2>
+<p>A TEE attempts to protect code and data from software outside an isolated execution boundary, potentially including a privileged operating system or hypervisor. Unlike FHE and secret-sharing MPC, the protected program normally operates on plaintext within that boundary. This makes conventional software, floating-point arithmetic and complex control flow comparatively easy to support.</p>
+<p>Remote attestation allows a relying party to check evidence about the identity and configuration of a protected workload. A secure provisioning protocol should bind a fresh attestation to the intended code measurement and a session key before releasing sensitive data. Attestation does not itself prove that the application is bug-free, that its outputs are appropriate or that all side channels are absent.</p>
+<p>The trusted computing base includes hardware, firmware and relevant software components. Cache behaviour, page-access patterns, speculative execution, rollback and implementation flaws may undermine guarantees depending on the platform and threat model. Different enclave and confidential-VM architectures provide different isolation properties; the term TEE alone is not a complete security specification.</p>
+<h2>5. Comparing security guarantees</h2>
+<div class="table-wrapper"><table><thead><tr><th>Property</th><th>FHE</th><th>MPC</th><th>TEE</th></tr></thead><tbody><tr><td>Protected representation during computation</td><td>Ciphertexts</td><td>Shares or other protocol encodings</td><td>Plaintext inside isolation boundary</td></tr><tr><td>Principal trust assumption</td><td>Cryptographic hardness and key custody</td><td>Corruption threshold and protocol assumptions</td><td>Hardware, firmware and trusted software</td></tr><tr><td>Interaction</td><td>Typically none during single-key evaluation</td><td>Protocol-dependent</td><td>Usually ordinary client-server interaction</td></tr><tr><td>Malicious execution integrity</td><td>Additional verification needed</td><td>Available in malicious-secure protocols</td><td>Depends on isolation, attestation and code</td></tr><tr><td>Output leakage</td><td>Requires explicit policy</td><td>Requires explicit policy</td><td>Requires explicit policy</td></tr></tbody></table></div>
+<p>A comparison between semi-honest MPC and verifiable FHE is not a comparison at equivalent security levels. Likewise, a TEE benchmark that excludes side-channel mitigations may not reflect the cost of the intended deployment. Security assumptions should be documented before performance is measured.</p>
+<h2>6. Computation versus communication</h2>
+<p>For an interactive protocol, a useful simplified latency model is</p>
+\[T\approx T_{\mathrm{local}}+r\ell+B/W,\]
+<p>where \(r\) is the number of sequential communication rounds, \(\ell\) the round-trip latency, \(B\) the communicated bytes and \(W\) the effective bandwidth. Overlap between computation and communication can change this estimate. For example, 100 sequential rounds across a 40 ms round-trip link contribute approximately four seconds even before local computation and transfer costs are considered.</p>
+<p>FHE shifts much of the cost towards local polynomial arithmetic, key switching, memory traffic and bootstrapping. Large evaluation keys and ciphertexts can still impose substantial setup and communication costs. TEEs often avoid cryptographic arithmetic overhead, but memory protection, enclave transitions, attestation and protected memory limits can affect performance. Batch throughput must be distinguished from single-request latency in all three cases.</p>
+<h2>7. Choosing a technology for the workload</h2>
+<div class="table-wrapper"><table><thead><tr><th>Workload</th><th>Candidate architecture</th><th>Key qualification</th></tr></thead><tbody><tr><td>Outsourced packed linear algebra</td><td>FHE</td><td>Compatible arithmetic and sufficient precision</td></tr><tr><td>Joint computation among independent owners</td><td>MPC or threshold FHE</td><td>Explicit collusion assumptions</td></tr><tr><td>Complex legacy application</td><td>TEE</td><td>Acceptable hardware trust and leakage model</td></tr><tr><td>Private neural inference</td><td>FHE, MPC or hybrid</td><td>Nonlinearities, network and accuracy</td></tr><tr><td>Cross-organisational biometric verification</td><td>FHE or MPC with controlled release</td><td>Template provenance and query leakage</td></tr></tbody></table></div>
+<p>Consider biometric verification with a reference vector \(a\), a query vector \(b\) and a threshold \(\tau\). The intended output may be only</p>
+\[z=\mathbf 1[\|a-b\|^2\leq\tau].\]
+<p>FHE can evaluate the distance under encryption and use a suitable encrypted comparison mechanism. MPC can compute the same function on shared inputs, while a TEE can run the matching algorithm inside an isolated workload. None automatically prevents repeated authorised queries from leaking information about the reference template. Rate limits, enrolment integrity and result-release policies remain necessary.</p>
+<h2>8. Hybrid architectures: combining complementary strengths</h2>
+<p>Hybrid protocols can exploit the strengths of different mechanisms. For example, FHE can evaluate packed linear layers while MPC handles comparisons or nonlinear functions. HE can also generate correlated randomness for MPC preprocessing. A TEE may support key custody or orchestration, provided the resulting hardware dependency is acceptable.</p>
+<p>Conversion between representations is itself a security-critical protocol. If an encrypted value is converted to shares by decrypting a masked ciphertext, the mask must be appropriately distributed, independent and large enough for the chosen arithmetic domain. Malicious participants must not be able to substitute ciphertexts or manipulate the conversion. A hybrid system inherits the assumptions of its components and the security of their interfaces; it does not automatically inherit the strongest guarantee of each.</p>
+<h2>9. Post-quantum security and long-term trust</h2>
+<p>Many modern FHE schemes rely on lattice assumptions believed to resist quantum attacks. Concrete parameter selection remains essential. MPC is not inherently post-quantum: protocols using information-theoretic sharing may still depend on computationally secure oblivious transfer, commitments or authenticated channels. Each component must be assessed individually.</p>
+<p>TEE isolation is not directly equivalent to a mathematical hardness assumption. Its provisioning and attestation infrastructure may use public-key signatures and key establishment that require post-quantum migration. Hardware lifecycle, patch availability and vendor dependencies are additional considerations. For sensitive data retained over decades, the security of archived ciphertexts and protocol transcripts matters alongside the security of current execution.</p>
+<h2>10. What should a meaningful comparison measure?</h2>
+<p>A rigorous benchmark should fix the functionality, input sizes, output policy, security level, corruption model and accuracy target before selecting implementations. It should report offline and online costs separately, including key generation, preprocessing, attestation, communication, memory, latency and throughput. Failure handling and malicious-input tests should accompany performance results.</p>
+<p>Research opportunities include secure representation conversion, verifiable encrypted computation, efficient malicious-secure preprocessing, leakage-aware hardware isolation and policy-bound threshold decryption. The most useful advances may come not from making one technology replace the others, but from designing composable interfaces with clearly stated guarantees.</p>
+<h2>Conclusion</h2>
+<p>FHE, MPC and TEEs offer different ways of limiting access to sensitive information during computation. FHE separates evaluation from decryption; MPC distributes knowledge and authority; TEEs isolate execution within a trusted boundary. The appropriate choice depends on which trust assumptions are acceptable and which computational costs can be sustained. Privacy-preserving computation is ultimately a system design problem, not merely a choice of cryptographic primitive.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>D. Beaver. Efficient Multiparty Protocols Using Circuit Randomization. CRYPTO, 1991.</li><li>I. Damgård, V. Pastro, N. Smart and S. Zakarias. Multiparty Computation from Somewhat Homomorphic Encryption. CRYPTO, 2012.</li><li>V. Costan and S. Devadas. Intel SGX Explained. IACR ePrint 2016/086.</li><li>C. Juvekar, V. Vaikuntanathan and A. Chandrakasan. GAZELLE: A Low Latency Framework for Secure Neural Network Inference. USENIX Security, 2018.</li><li>Remote ATtestation procedureS (RATS) Architecture. RFC 9334, 2023.</li></ol>
+<p class="article-note">The views expressed here are personal. Numerical examples are illustrative, not measured benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Will AI Change What We Consider a Hard Mathematical Problem? | Olive Chakraborty</title>
+<meta name="description" content="A research perspective on AI-assisted algorithm discovery, computational hardness, lattice cryptanalysis, concrete security estimates and cryptographic agility.">
+<meta name="article-category" content="AI &amp; Cryptography">
+<meta name="article-type" content="Technical Deep Dive">
+<meta name="article-difficulty" content="Advanced">
+<meta name="article-order" content="2">
+<meta name="article-date" content="2026-12-14">
+<meta name="article-tags" content="AI, Computational Complexity, Cryptanalysis, Lattices, PQC, Security Estimation, Algorithm Discovery">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/navigation.css">
+<link rel="stylesheet" href="../assets/articles.css">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+</head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a href="../index.html" class="logo">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">AI &amp; Cryptography · Technical Deep Dive</span><h1>Will AI Change What We Consider a Hard Mathematical Problem?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Modern cryptography rests on a remarkable distinction: some mathematical operations are easy to perform but apparently difficult to reverse. Yet the word apparently carries considerable weight. Security depends not only on the mathematical problem but also on the algorithms available to solve it. Artificial intelligence introduces a new question: what happens when the process of discovering those algorithms becomes increasingly automated?</p>
+<p>AI does not have to resolve a major open problem in complexity theory to affect cryptographic security. An improvement in an attack exponent, a better exploitation of algebraic structure, or a previously overlooked weakness in a parameter regime may be enough to change a deployment decision.</p>
+<h2>1. What does mathematical hardness actually mean?</h2>
+<p>We must distinguish worst-case complexity, average-case hardness and concrete security. A worst-case result concerns the most difficult instances of a problem. Cryptography usually requires hardness on instances drawn from a particular distribution. Concrete security asks how much computation an adversary needs against a particular parameter set.</p>
+<p>For a distribution \(D_\lambda\) of problem instances, an illustrative hardness assumption states that every probabilistic polynomial-time algorithm \(A\) satisfies</p>
+\[\Pr_{x\leftarrow D_\lambda}[A(x)\text{ solves }x]\leq\operatorname{negl}(\lambda).\]
+<p>This is an asymptotic statement, not a measured attack cost. Moreover, a reduction may relate two problems without preserving their concrete costs tightly. The existence of a hard worst-case instance is not sufficient to establish the security of randomly generated keys.</p>
+<div class="table-wrapper"><table><thead><tr><th>Concept</th><th>Question answered</th></tr></thead><tbody><tr><td>Worst-case hardness</td><td>How difficult can an instance be?</td></tr><tr><td>Average-case hardness</td><td>How difficult are sampled instances?</td></tr><tr><td>Concrete security</td><td>What resources are required at deployed parameters?</td></tr><tr><td>Algorithm discovery</td><td>Can our current upper bounds on attack cost be improved?</td></tr></tbody></table></div>
+<h2>2. AI changes the search for algorithms</h2>
+<p>A trained model running on ordinary hardware remains a computational algorithm. It does not automatically gain the ability to solve NP-hard problems efficiently. Nevertheless, it may help researchers navigate a vast space of candidate algorithms, conjectures, heuristics and implementation strategies.</p>
+<p>AlphaTensor, for example, demonstrated learning-guided discovery of matrix multiplication algorithms. FunSearch combined language-model-generated programs with automated evaluation to discover improved constructions for mathematical problems. Neither result establishes an attack on modern cryptography. Their relevance is methodological: candidate generation can be coupled to reliable mathematical or computational feedback.</p>
+<p>For cryptanalysis, feedback might measure success probability, operation count, memory consumption or the quality of an intermediate mathematical object. The essential challenge is ensuring that the objective being optimised actually corresponds to a meaningful attack.</p>
+<h2>3. Small algorithmic improvements can have large consequences</h2>
+<p>Consider an illustrative attack with cost</p>
+\[T(n)=2^{\alpha n+o(n)}.\]
+<p>If a new algorithm reduces the exponent from \(\alpha\) to \(\alpha-\delta\), the asymptotic improvement in the leading exponential term is \(2^{\delta n}\). For \(n=512\) and \(\delta=0.025\), this is approximately \(2^{12.8}\), or a factor of 7,100. These numbers are hypothetical, not estimates for any deployed cryptosystem.</p>
+<p>Even a polynomial improvement can matter at concrete parameters. Conversely, an improved asymptotic exponent may be irrelevant at practical dimensions if constants, memory or preprocessing costs dominate. An attack must be evaluated in a consistent resource model, including its probability of success.</p>
+<h2>4. Lattice cryptography as a case study</h2>
+<p>Learning With Errors (LWE) asks an adversary to recover information about a secret from noisy linear equations, or to distinguish such equations from uniform samples:</p>
+\[b=As+e\pmod q.\]
+<p>The difficulty depends on the dimension, modulus, error distribution, secret distribution and number of samples. Structured variants such as Ring-LWE and Module-LWE introduce additional algebraic structure. Security analysis must consider both generic lattice algorithms and attacks that exploit the particular instance distribution.</p>
+<p>AI-assisted research could improve lattice reduction heuristics, parameter selection within an attack, or the identification of exploitable structural patterns. Such improvements would not necessarily invalidate LWE as an asymptotic assumption. They could nevertheless affect concrete security estimates for specific schemes.</p>
+<p>Worst-case to average-case reductions provide important theoretical evidence, but they are conditional and parameter-dependent. They do not establish that every practical lattice parameter set achieves a particular number of security bits.</p>
+<h2>5. Learning a distribution is not the same as breaking it</h2>
+<p>A model may achieve impressive accuracy on a dataset of small cryptographic instances without generalising to independently generated instances at realistic dimensions. Training data may contain repeated secrets, correlated samples or unintended information about the answer. An apparent attack can therefore be an artefact of the experiment.</p>
+<p>For decisional LWE, a relevant quantity is the distinguishing advantage</p>
+\[\left|\Pr[\mathcal{D}(A,As+e)=1]-\Pr[\mathcal{D}(A,u)=1]\right|,\]
+<p>where the matrix, secret, error and uniform vector are sampled according to the specified experiment. Here \(\mathcal{D}\) denotes the distinguishing algorithm. A classifier must be evaluated on fresh samples and compared against meaningful classical baselines. Search-LWE recovery is a different objective and requires its own success metric.</p>
+<h2>6. Accounting for the cost of learning</h2>
+<p>Suppose an AI-assisted attack requires training cost \(C_{\mathrm{train}}\), and each subsequent independent attempt costs \(C_{\mathrm{online}}\) with success probability \(p_s\). Under independent repeatable attempts, an illustrative expected cost per recovered key across \(M\) targets is</p>
+\[C_{\mathrm{avg}}=\frac{C_{\mathrm{train}}}{M}+\frac{C_{\mathrm{online}}}{p_s}.\]
+<p>This model assumes training is reusable across targets and that costs are measured in comparable units. If training must be repeated for each key, the amortisation disappears. If attempts are correlated, the simple success-probability correction may be invalid.</p>
+<p>Reusable preprocessing is particularly important for widely deployed parameter sets. However, a meaningful comparison must also account for memory, data acquisition, accelerator availability and the costs of existing non-learning attacks.</p>
+<div class="table-wrapper"><table><thead><tr><th>Claim</th><th>Evidence required</th></tr></thead><tbody><tr><td>Improved heuristic</td><td>Controlled comparison with established algorithms</td></tr><tr><td>Practical cryptanalytic improvement</td><td>Resource estimates and success rates at relevant parameters</td></tr><tr><td>New asymptotic attack</td><td>Complexity analysis under stated assumptions</td></tr><tr><td>Failure of a hardness assumption</td><td>An algorithm contradicting the precise assumption</td></tr></tbody></table></div>
+<h2>7. AI and quantum computing are different developments</h2>
+<p>Shor's algorithm changes the asymptotic complexity of factoring and discrete logarithms in the quantum computational model. AI-assisted discovery, by contrast, is a method for finding algorithms; those algorithms may be classical or quantum. There is no general implication that AI can reproduce the capabilities of a fault-tolerant quantum computer.</p>
+<p>The two developments can interact. Learning-guided search may help optimise quantum circuits or identify better classical and quantum attack strategies. Post-quantum security must therefore be understood as resistance to known and anticipated attacks under specified assumptions, rather than immunity to future mathematical discoveries.</p>
+<h2>8. What would convincing evidence look like?</h2>
+<p>A credible AI-assisted cryptanalytic result should specify the exact problem distribution, parameter sets, adversarial access model, training procedure and success criterion. It should separate training from testing, report failures as well as successes, and compare against optimised conventional algorithms.</p>
+<p>Experiments across increasing dimensions are essential, but extrapolation must be treated cautiously. A curve fitted to small instances is not a proof of asymptotic complexity. Reproducible code and independent mathematical analysis are particularly valuable when the discovered heuristic is difficult to interpret.</p>
+<p>Equally, an unsuccessful experiment is not evidence that the underlying problem is hard. It establishes only that a particular method failed under the tested conditions.</p>
+<h2>9. Implications for cryptographic design</h2>
+<p>Cryptographic agility becomes increasingly important when the rate of algorithm discovery is uncertain. Systems should support parameter updates, algorithm replacement and migration of long-lived protected data. Mathematical diversity can reduce correlated risk, although combining schemes introduces its own security and implementation challenges.</p>
+<p>For advanced primitives such as fully homomorphic encryption, diversification is especially difficult because alternatives must reproduce substantial computational functionality. Increasing parameters may also increase ciphertext size, latency and memory consumption. Security margins are consequently a system-design decision, not merely a mathematical one.</p>
+<p>Migration cannot retroactively protect ciphertexts already collected by an adversary. Long-lived sensitive information deserves particular attention even when an attack is not currently practical.</p>
+<h2>10. AI as a tool for stronger cryptography</h2>
+<p>The same discovery methods that assist cryptanalysis can support defensive research: exploring parameter regimes, testing conjectures, finding counterexamples to proposed constructions and improving implementation efficiency. Formal verification can provide a separate layer of assurance for machine-generated mathematical arguments.</p>
+<p>But empirical search and formal proof answer different questions. A verified security reduction establishes an implication under explicit assumptions; it does not establish the truth of those assumptions. AI-generated constructions should face the same scrutiny as human-generated ones.</p>
+<h2>Conclusion</h2>
+<p>Mathematical hardness is not determined by the confidence of the cryptographic community or by the capabilities of a particular AI model. It is a precise property of a problem under a computational model. Our knowledge of that property, however, is incomplete and can change.</p>
+<p>The most consequential effect of AI may be to accelerate the transition from unknown algorithms to known algorithms. Cryptographic research must respond with rigorous evidence, conservative security estimates and architectures capable of adapting to new discoveries.</p>
+<h2>References and further reading</h2>
+<ol class="article-references">
+<li>O. Regev, On Lattices, Learning with Errors, Random Linear Codes, and Cryptography, STOC, 2005.</li>
+<li>M. Albrecht, R. Player and S. Scott, On the Concrete Hardness of Learning with Errors, Journal of Mathematical Cryptology, 2015.</li>
+<li>P. Shor, Algorithms for Quantum Computation: Discrete Logarithms and Factoring, FOCS, 1994.</li>
+<li>A. Fawzi et al., Discovering Faster Matrix Multiplication Algorithms with Reinforcement Learning, Nature, 2022.</li>
+<li>B. Romera-Paredes et al., Mathematical Discoveries from Program Search with Large Language Models, Nature, 2024.</li>
+</ol>
+</article></main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+</body></html>

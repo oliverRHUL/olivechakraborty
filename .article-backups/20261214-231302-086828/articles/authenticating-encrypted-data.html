@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Can We Authenticate Data That Is Never Decrypted? | Olive Chakraborty</title>
+<meta content="Mathematical foundations of homomorphic signatures and MACs, labelled programs, unforgeability and the challenges of authenticating FHE ciphertext transformations." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Integrity &amp; Verifiable Computation" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="2" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="Homomorphic Signatures,Homomorphic MACs,Homomorphic Authentication,FHE,Lattices,Unforgeability" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>Can We Authenticate Data That Is Never Decrypted?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>A digital signature normally authenticates a fixed message. If the message changes, the signature should cease to verify. But consider a collection of measurements that must be aggregated by an external service. Can the service derive a signature on their sum without possessing the signing key? More generally, can it authenticate the result of a prescribed computation without seeing the underlying data?</p>
+<p>Homomorphic authentication changes the meaning of an authorised modification. Instead of treating every new message as a forgery, it allows authentication to follow specified computations. This is a powerful idea for outsourced computation, but combining it with homomorphic encryption requires care: the object being authenticated and the object being computed upon may belong to different mathematical domains.</p>
+<h2>1. From fixed messages to authenticated programs</h2>
+<p>A conventional signature scheme consists of key generation, signing and verification. Given a signature on a message \(m\), an external party should not be able to construct a valid signature on a new message of its choice. Signing a ciphertext with such a scheme is perfectly possible, even without knowing the corresponding plaintext. However, the signature normally becomes invalid when the ciphertext is evaluated homomorphically.</p>
+<p>One could ask the original signer to sign every intermediate ciphertext, but that introduces interaction and requires the signer to establish that each transformation is legitimate. Signing whatever an evaluator submits merely transfers the trust problem to the signer. Homomorphic signatures instead permit a public evaluation algorithm to derive authentication objects for authorised computations.</p>
+<p>The distinction is not that ordinary signatures authenticate data whereas homomorphic signatures authenticate functions in isolation. A homomorphic signature binds a result to a function applied to particular authenticated inputs. The identity of those inputs is therefore as important as the arithmetic itself.</p>
+<h2>2. The interface of a homomorphic signature</h2>
+<p>Consider messages in a space \(\mathcal M\), a dataset identifier \(\tau\), and distinct input labels \(\ell_i\). A simplified interface is</p>
+\[ (sk,vk,ek)\leftarrow\operatorname{KeyGen}(1^\lambda), \]
+\[ \sigma_i\leftarrow\operatorname{Sign}(sk,\tau,\ell_i,m_i), \]
+\[ \sigma_f\leftarrow\operatorname{Eval}(ek,f,\sigma_1,\ldots,\sigma_n), \]
+\[ \operatorname{Verify}(vk,\tau,P,y,\sigma_f)\in\{0,1\}. \]
+<p>Here \(P=(f,\ell_1,\ldots,\ell_n)\) is a labelled program and \(y=f(m_1,\ldots,m_n)\). The precise interface varies by construction: evaluation may also require the messages, and evaluation and verification keys may coincide. Correctness requires honest derived signatures to verify for supported programs and parameters.</p>
+<p>Dataset identifiers prevent an evaluator from silently combining records belonging to different experiments, customers or time periods unless such combinations are explicitly supported. Labels distinguish input positions, even when two inputs happen to contain the same value. Applications must also define how repeated signing requests for the same label are handled.</p>
+<p>Homomorphic MACs provide a related functionality but typically require a secret verification key. This changes who can validate the computation, and may be attractive when the data owner is also the sole verifier. Public verification is valuable when independent organisations must validate a result without receiving signing secrets.</p>
+<h2>3. What constitutes a forgery?</h2>
+<p>Ordinary existential unforgeability cannot be transferred unchanged to homomorphic signatures. An evaluator is explicitly authorised to generate new valid message-signature pairs. Security must instead exclude results that are not justified by the authenticated inputs and the claimed program.</p>
+<p>In a simplified experiment, an adversary obtains signatures on chosen labelled messages and returns \((\tau,P,y^*,\sigma^*)\). If every input of the program has been authenticated, a wrong-result forgery satisfies</p>
+\[ \operatorname{Verify}(vk,\tau,P,y^*,\sigma^*)=1,\qquad y^*\ne P(m_1,\ldots,m_n). \]
+<p>A full definition must additionally address fresh datasets, unauthenticated labels, adaptive signing queries and programs whose outputs may be independent of some inputs. The exact treatment of these cases depends on the construction and its security model. Merely checking the displayed condition is not a complete unforgeability definition.</p>
+<p>There is also a distinction between cryptographic admissibility and application authorisation. A scheme may support all linear combinations, while a hospital may authorise only an average over a particular cohort. A valid signature for a different linear combination does not establish compliance with that policy. The verifier must independently know which labelled program it expects.</p>
+<h2>4. Linear homomorphic authentication</h2>
+<p>For messages over a finite field, consider a linear function \(f(m)=\sum_i a_i m_i\). A useful algebraic intuition is a public linear map \(A\) and short authentication vectors satisfying</p>
+\[ A\sigma_i=u_i+B m_i\pmod q. \]
+<p>The public targets \(u_i\) represent input labels in this illustrative relation. The evaluator forms \(\sigma_f=\sum_i a_i\sigma_i\), giving</p>
+\[ A\sigma_f=\sum_i a_i u_i+B\sum_i a_i m_i\pmod q. \]
+<p>The verifier can compute the label-dependent target from the program independently of the claimed result. A norm bound on the authentication vector is crucial in lattice-based designs: without a shortness requirement, solving a public modular linear system may be easy. This equation is an intuition for linear authentication, not a complete signature construction or a security reduction.</p>
+<p>For example, with messages 3, 7 and 11, the program \(2m_1-m_2+4m_3\) gives 43. The corresponding authentication object is formed using the same coefficients. The triangle inequality gives a bound of \(7B_0\) when every input authentication vector has norm at most \(B_0\). This simple example illustrates why the magnitude of coefficients matters even when the number of operations is small. Modular message arithmetic and integer representatives used in norm analysis must be distinguished.</p>
+<h2>5. Nonlinear functions and arithmetic circuits</h2>
+<p>Linear authentication is useful for aggregation and network coding, but many applications require products, polynomial evaluation or deeper circuits. Multiplying two authentication vectors does not in general produce a valid authentication vector for the product of their messages. A nonlinear construction must explicitly support the corresponding algebraic transformation.</p>
+<p>One influential approach is the use of homomorphic trapdoor functions, as in the leveled fully homomorphic signatures of Gorbunov, Vaikuntanathan and Wichs. At a high level, such a primitive associates a public index and an input with an output, while supporting coordinated evaluation of indices and inputs. Writing the indexed function as \(F_x(u)\), an illustrative correctness relation is</p>
+\[ F_{f(x_1,\ldots,x_n)}(u_f)=v_f, \]
+<p>where \(u_f\) is derived from the original preimages and \(v_f\) is derived from their public outputs using the prescribed evaluation algorithms. A trapdoor permits generation of suitable short preimages for initial authentication. The security and correctness of the construction depend on the exact primitive, its evaluation algorithms and the admissible circuit class; the displayed relation alone is not sufficient.</p>
+<p>Leveled constructions typically choose parameters for a maximum circuit depth. Authentication norms may grow during evaluation, just as noise grows in many FHE schemes, although the two quantities have different roles. An overly permissive verification bound can undermine security, whereas an overly restrictive bound rejects honest computations.</p>
+<div class="table-wrapper"><table><thead><tr><th>Mechanism</th><th>Verification</th><th>Supported transformation</th></tr></thead><tbody><tr><td>Ordinary signature</td><td>Public</td><td>Fixed message</td></tr><tr><td>Linear homomorphic signature</td><td>Public</td><td>Linear combinations</td></tr><tr><td>Leveled homomorphic signature</td><td>Public</td><td>Supported bounded-depth circuits</td></tr><tr><td>Homomorphic MAC</td><td>Typically secret-key</td><td>Construction-dependent circuits</td></tr></tbody></table></div>
+<h2>6. Authenticating plaintexts or ciphertexts?</h2>
+<p>Suppose a data owner encrypts \(m_i\) to obtain \(c_i\). One approach is to authenticate the plaintexts and derive authentication for the plaintext result. If authentication evaluation requires access to the messages, however, the evaluator cannot simply execute it on hidden plaintexts. Even when evaluation is possible using tags alone, the resulting verification procedure must establish a binding between the authenticated result and the returned ciphertext.</p>
+<p>A different approach is to treat the ciphertext representation itself as the message to be signed. For an RLWE ciphertext, the authenticated object could be the entire pair of polynomials</p>
+\[ c=(c_0,c_1)\in R_Q^2. \]
+<p>The intended program is then the ciphertext-level evaluation algorithm, not merely the plaintext function. Authentication must bind the result to the input ciphertexts, evaluation parameters and prescribed transformations. The evaluator need not know the secret key or the underlying plaintext to manipulate public ciphertext components.</p>
+<p>Signing ciphertexts alone does not prove that they encrypt valid inputs, that their owners supplied truthful data, or that decryption is numerically accurate. These are separate statements that may require input validation, proofs of well-formedness or an analysis of the encryption scheme's correctness.</p>
+<h2>7. Why ciphertext transformations are difficult to authenticate</h2>
+<p>Consider multiplication of two ring-based ciphertexts. Before relinearisation, the output contains three polynomial components:</p>
+\[ (c_0d_0,\ c_0d_1+c_1d_0,\ c_1d_1). \]
+<p>These are polynomial functions of the input coefficients, and a suitable nonlinear authentication scheme may support them. But the complete FHE multiplication algorithm usually includes additional transformations. Relinearisation uses gadget decomposition and public evaluation keys. BFV multiplication requires scale-and-round operations; CKKS rescaling changes the coefficient modulus and introduces rounding. These steps cannot simply be identified with multiplication in the original message ring.</p>
+<p>For instance, a decomposition \(x=\sum_j g_jd_j\pmod Q\) can be checked through a linear relation, but that relation alone does not establish that the digits lie in the required ranges or that a prescribed canonical decomposition was used. If correctness or security relies on those properties, they must be enforced separately. The same issue occurs when verifying rounding: a modular equality may not uniquely determine the intended integer quotient.</p>
+<div class="table-wrapper"><table><thead><tr><th>FHE operation</th><th>Authentication challenge</th></tr></thead><tbody><tr><td>Addition</td><td>Compatible linear relations and modulus</td></tr><tr><td>Multiplication</td><td>Nonlinear evaluation and norm growth</td></tr><tr><td>Relinearisation</td><td>Binding gadget digits and evaluation keys</td></tr><tr><td>Rescaling</td><td>Rounding and changing modulus</td></tr><tr><td>Bootstrapping</td><td>Complex circuit and representation changes</td></tr></tbody></table></div>
+<h2>8. Compactness and verification efficiency</h2>
+<p>A useful authentication mechanism should not require the verifier to repeat the entire outsourced computation. Nevertheless, a short signature is not automatically evidence of efficient verification. Computing a program-dependent verification target may itself require significant work. One must distinguish authentication size, verification time, preprocessing time and evaluator overhead.</p>
+<p>Some schemes allow a verifier to preprocess a fixed program and reuse the resulting information across datasets. Others offer compact authentication objects but require work proportional to the circuit description. Whether this is acceptable depends on how often the program changes and whether the verifier can amortise preprocessing across many requests.</p>
+<p>For encrypted computation, it is also important to compare authentication overhead with the actual FHE workload rather than with plaintext arithmetic alone. A mechanism that appears expensive for a small plaintext circuit may be relatively inexpensive compared with a large encrypted computation, while a coefficient-by-coefficient signature can become prohibitive for packed ciphertexts.</p>
+<h2>9. Confidentiality and authentication must be composed carefully</h2>
+<p>Homomorphic signatures do not automatically hide the authenticated messages. A public verification procedure may require the message as input, and some authentication objects can reveal additional information about the original dataset. Privacy-preserving authentication therefore requires an explicit confidentiality or context-hiding property when the application demands it.</p>
+<p>Likewise, combining an IND-CPA secure encryption scheme with an unforgeable signature scheme does not automatically establish security of a complete interactive service. The verification interface, decryption policy and observable error messages may introduce new channels. A recipient who can request arbitrary authenticated computations may learn sensitive information through their legitimate outputs, even if every cryptographic primitive works correctly.</p>
+<p>Consider an encrypted biometric comparison service. Authenticating a distance computation is useful, but it does not authorise disclosure of the distance. The application may permit only a threshold decision, and it must ensure that the authenticated computation includes that threshold operation before releasing the result. Query authorisation and rate limits remain relevant even with perfect computation integrity.</p>
+<h2>10. Research directions</h2>
+<p>The challenge is to design authentication mechanisms whose mathematical structure follows the actual encrypted computation. Important questions include how to support changing ciphertext moduli, how to bind auxiliary evaluation keys, how to verify decomposition and rounding efficiently, and how to control authentication norm growth independently of encryption noise.</p>
+<p>Approximate arithmetic adds another question: whether verification should authenticate an exact implementation trace or a class of numerically acceptable results. These are different objectives. An exact trace can be authenticated while its numerical error remains large, and a numerically close output can be produced by an unauthorised computation. A useful security definition must identify the intended guarantee before introducing a tolerance.</p>
+<p>Multi-user settings introduce further challenges involving independently authenticated datasets, key ownership and collusion. Ultimately, the choice between homomorphic signatures, MACs, proof systems and combinations of these tools should be driven by the verification statement and the trust model, not by the name of the primitive.</p>
+<h2>Conclusion</h2>
+<p>Homomorphic authentication makes it possible to derive evidence about a computation without repeatedly involving the original signer. Its promise for encrypted computation is substantial, but the ability to authenticate a plaintext polynomial is not the same as the ability to authenticate an entire FHE evaluation. The latter requires attention to ciphertext representations, auxiliary transformations, security bounds and the policy governing result disclosure. The next article examines how this approach compares with proof-based verification.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>D. Boneh, D. Freeman, J. Katz and B. Waters. Signing a Linear Subspace: Signature Schemes for Network Coding. PKC, 2009.</li><li>D. Boneh and D. M. Freeman. Homomorphic Signatures for Polynomial Functions. EUROCRYPT, 2011.</li><li>D. Catalano and D. Fiore. Practical Homomorphic MACs for Arithmetic Circuits. EUROCRYPT, 2013.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li></ol>
+<p class="article-note">The views expressed here are personal. The illustrative equations are not proposed secure constructions.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>

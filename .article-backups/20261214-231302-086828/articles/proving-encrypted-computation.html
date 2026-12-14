@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Proving the Correctness of Encrypted Computation | Olive Chakraborty</title>
+<meta content="A technical exploration of proofs for FHE evaluation, non-native arithmetic, RNS, NTT, AIR, recursive proofs and end-to-end verification costs." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Integrity &amp; Verifiable Computation" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="6" name="article-order"/>
+<meta content="2026-12-13" name="article-date"/>
+<meta content="FHE,Verifiable Computation,STARKs,AIR,RNS,NTT,Recursive Proofs,Non-Native Arithmetic" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Integrity &amp; Verifiable Computation · Technical Deep Dive</span><h1>Proving the Correctness of Encrypted Computation</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article>
+<p>Fully homomorphic encryption (FHE) allows a server to evaluate a function without learning its encrypted inputs. But a client receiving a ciphertext cannot generally determine from decryption alone whether the server executed the requested program. A proof of computation can close this gap. The challenge is to make proving and verifying the evaluation economically worthwhile.</p>
+<h2>1. Defining the statement</h2>
+<p>Let \(P\) describe an authorised evaluation program, \(ek\) its evaluation keys, and \(c_1,\ldots,c_n\) its input ciphertexts. A natural relation is</p>
+\[R(x,w)=1,\qquad x=(P,ek,c_1,\ldots,c_n,c_*),\]
+<p>where the witness \(w\) contains intermediate states and permitted randomness, and the relation checks that \(c_*\) is the result of the prescribed evaluation. In practice, commitments can replace large public objects, provided the relation checks their openings and the verifier knows which commitments are authorised.</p>
+<p>Soundness prevents a prover from convincing the verifier of a false statement except with a small probability. Knowledge soundness additionally concerns extraction of a witness. Zero knowledge concerns what the proof reveals about that witness. These are different properties: if the evaluation trace is entirely public, zero knowledge may not be needed. A proof also does not establish that the original ciphertexts encode authentic measurements unless input provenance is separately established.</p>
+<h2>2. From FHE algorithms to arithmetic constraints</h2>
+<p>Consider an RLWE ciphertext over \(R_Q=\mathbb Z_Q[X]/(X^N+1)\). Multiplying two ciphertexts of dimension two initially produces three components:</p>
+\[d_0=c_0b_0,\quad d_1=c_0b_1+c_1b_0,\quad d_2=c_1b_1.\]
+<p>A proof must constrain these polynomial operations, followed by the appropriate scheme-specific transformations. For BFV, for instance, multiplication includes scale management; the tensor product alone is not the complete multiplication algorithm. Relinearisation, modulus switching and bootstrapping require additional relations. Merely checking the shape of the final ciphertext proves none of these operations.</p>
+<p>There are several ways to represent the computation: arithmetic circuits, rank-one constraint systems (R1CS), or an algebraic intermediate representation (AIR). The best choice depends on the structure of the implementation, not simply on the number of high-level FHE multiplications.</p>
+<h2>3. The non-native arithmetic problem</h2>
+<p>Suppose the proof operates over a prime field \(\mathbb F_p\), but the ciphertext uses a modulus \(q\). To establish \(z=ab\bmod q\), one can introduce a quotient \(k\) and enforce</p>
+\[ab-z-kq=0.\]
+<p>For canonical residues, \(0\leq a,b,z&lt;q\) and \(0\leq k&lt;q\). The equality in the proof field is not automatically an integer equality. For example, take \(p=17,q=7,a=b=6,z=5,k=2\). The residual is 17, so the field constraint accepts even though the correct remainder is 1. All four values satisfy the stated range bounds.</p>
+<p>If the residual is provably smaller than \(p\) in absolute value, field equality implies integer equality. Otherwise one needs a sound representation using limbs, carries, range checks or another non-native arithmetic technique. For example, writing \(a=\sum_i a_iB^i\) with \(0\leq a_i&lt;B\) allows multiplication to be checked through bounded digit equations. The limb size must be chosen so that each local equation cannot wrap around the proof field.</p>
+<h2>4. Exploiting RNS arithmetic</h2>
+<p>Modern FHE implementations commonly use a residue number system (RNS), representing a large modulus \(Q=\prod_{j=1}^{L}q_j\) by residues modulo pairwise coprime primes. Addition and multiplication can then be verified independently in each residue channel. By the Chinese remainder theorem, the complete collection of correct residues determines a unique result modulo \(Q\).</p>
+<p>This can avoid reconstructing enormous integers for every multiplication. Nevertheless, a proof field of approximately 64 bits does not automatically support multiplication of two 60-bit residues as integer arithmetic. Their product may require 120 bits. Even a proof field using the Goldilocks prime \(2^{64}-2^{32}+1\) needs additional constraints unless the operation is native to that field or otherwise safely bounded.</p>
+<p>RNS basis extension, modulus reduction and rounding are more involved because they connect different channels. A proof must establish the actual conversion rule, including any permitted approximation or correction, rather than checking each output residue in isolation.</p>
+<h2>5. Polynomial multiplication and the NTT</h2>
+<p>Naive negacyclic polynomial multiplication requires quadratically many coefficient products. For suitable primes, a number theoretic transform (NTT) converts multiplication into pointwise products. In particular, a prime admitting a primitive \(2N\)-th root of unity supports a standard twisted negacyclic NTT for power-of-two \(N\).</p>
+\[\operatorname{NTT}(ab)=\operatorname{NTT}(a)\odot\operatorname{NTT}(b).\]
+<p>A radix-two transform has \(N\log_2N/2\) butterflies. At \(N=4096\), this is 24,576 butterflies per transform, per residue prime. This is an operation count, not a proof constraint count or a measured runtime. Each butterfly must implement the correct modular arithmetic, and non-native range checks can dominate the cost.</p>
+<p>If an implementation retains ciphertexts in NTT form, the proof can potentially avoid repeated transformations. It must still bind the representation, root ordering and normalisation convention to the program. A pointwise product in the wrong representation is not a valid ring multiplication.</p>
+<h2>6. AIR and execution traces</h2>
+<p>An AIR describes a computation through a table of states and polynomial constraints. If \(s_i\) denotes a row, a transition relation may be written abstractly as</p>
+\[T(s_i,s_{i+1})=0.\]
+<p>Boundary constraints bind the initial and final states to the authorised inputs and claimed output. Additional constraints can enforce operation selectors, range checks, memory consistency and the schedule of the program. A trace that satisfies only local arithmetic equations but permits arbitrary changes of operands is not sufficient.</p>
+<p>STARK-style systems typically encode trace columns as low-degree polynomials, commit to evaluations and use random challenges and low-degree testing to establish constraint satisfaction. FRI is one important low-degree proximity testing technique. The security argument depends on the full protocol, including commitment binding, challenge generation and soundness parameters, not merely on the use of polynomial interpolation.</p>
+<div class="table-wrapper"><table><thead><tr><th>FHE operation</th><th>Proof obligation</th><th>Potential bottleneck</th></tr></thead><tbody><tr><td>Addition</td><td>Correct modular sums</td><td>Range and representation checks</td></tr><tr><td>Polynomial multiplication</td><td>Convolution or valid NTT computation</td><td>Non-native products</td></tr><tr><td>Key switching</td><td>Valid decomposition and authorised key products</td><td>Large auxiliary keys</td></tr><tr><td>Rescaling</td><td>Correct quotient and rounding convention</td><td>Cross-modulus constraints</td></tr><tr><td>Bootstrapping</td><td>Complete refresh algorithm</td><td>Trace size and arithmetic diversity</td></tr></tbody></table></div>
+<h2>7. Commitments and recursive proofs</h2>
+<p>A polynomial commitment or a Merkle commitment to encoded evaluations can bind the prover to a large trace without sending the entire trace to the verifier. The proof must then establish that the committed data satisfy the relevant constraints. Commitment alone establishes binding, not correctness.</p>
+<p>For a long computation, recursion can aggregate evidence for successive segments. A recursive relation verifies the previous proof and establishes a new transition from its authenticated final state. The initial proof must bind the original inputs; every subsequent proof must bind the program, parameters, step index and state commitments. Otherwise, valid proofs for unrelated computations may be combined incorrectly.</p>
+<p>Recursion can make final proof size and verification work independent of the number of segments under suitable fixed-parameter constructions. This is not automatic: public input size, recursion depth, verifier representation and security accumulation must be accounted for. The total proving work still grows with the computation. Hash functions chosen for efficient arithmetic circuits may reduce recursive verification cost, but they do not eliminate it.</p>
+<h2>8. What does post-quantum verification require?</h2>
+<p>Using lattice-based FHE does not make the combined system post-quantum if its proof relies on quantum-vulnerable pairing assumptions. Hash-based proof architectures offer a promising alternative, but their concrete parameters and security arguments must address quantum adversaries, including the treatment of Fiat–Shamir challenges where applicable.</p>
+<p>Likewise, exact verification of CKKS operations establishes execution integrity rather than a numerical accuracy guarantee by itself. The program, input domain, scale schedule and approximation errors must be analysed separately. The same distinction applies to exact FHE schemes: a valid execution can still exceed the chosen noise budget if parameters were poorly selected.</p>
+<h2>9. Measuring end-to-end costs</h2>
+<p>A useful benchmark separates the baseline FHE runtime from trace generation, proof generation, verification and communication. It reports peak memory, public parameter size, preprocessing and whether evaluation keys are committed once or processed for every proof. Comparisons should use equivalent security levels and the same authorised computation.</p>
+<div class="table-wrapper"><table><thead><tr><th>Metric</th><th>Why it matters</th></tr></thead><tbody><tr><td>Prover overhead</td><td>Extra cost relative to ordinary FHE evaluation</td></tr><tr><td>Verifier cost</td><td>Includes public input processing and commitment checks</td></tr><tr><td>Proof size</td><td>Communication and storage, separate from public inputs</td></tr><tr><td>Peak memory</td><td>Large traces may limit feasible workloads</td></tr><tr><td>Setup and amortisation</td><td>Distinguishes one-time costs from per-query costs</td></tr></tbody></table></div>
+<p>For a simple illustrative cost model, if independent recomputation costs \(C\), proof generation adds \(P\), and each of \(v\) verifiers spends \(V\), proof-based verification reduces aggregate verification-related work when \(P+vV&lt;vC\). This ignores communication and setup, but highlights why a proof can be attractive for many verifiers even when it is expensive to generate. A single resource-constrained verifier may also benefit despite increased aggregate work.</p>
+<h2>10. Towards practical verifiable FHE</h2>
+<p>A sensible research strategy starts with a precisely specified ciphertext operation and proves it over realistic parameters. It then extends to key switching, complete multiplication, modulus transitions and finally application circuits. Negative tests should modify ciphertext coefficients, swap input commitments, alter evaluation keys and violate decomposition bounds. These tests detect implementation errors but do not replace a soundness proof.</p>
+<p>Native homomorphic authentication may offer a complementary route for operations whose algebraic structure is compatible with the authentication scheme. External proofs could handle difficult representation changes. Such a hybrid requires explicit binding of both mechanisms to the same inputs, state and program, and a composition argument explaining why neither mechanism can be bypassed.</p>
+<h2>Conclusion</h2>
+<p>Verifiable encrypted computation is not simply a matter of attaching a succinct proof to an FHE library. It requires a faithful representation of the underlying arithmetic, a precise security statement, authenticated computational context and a realistic cost model. The most promising architectures will exploit the structure of FHE while preserving the guarantees of the proof system. Confidentiality, execution integrity and numerical correctness must ultimately be treated as complementary, independently justified properties.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>C. Gentry. Fully Homomorphic Encryption Using Ideal Lattices. STOC, 2009.</li><li>R. Gennaro, C. Gentry and B. Parno. Non-Interactive Verifiable Computing: Outsourcing Computation to Untrusted Workers. CRYPTO, 2010.</li><li>E. Ben-Sasson et al. Fast Reed-Solomon Interactive Oracle Proofs of Proximity. ICALP, 2018.</li><li>E. Ben-Sasson, I. Bentov, Y. Horesh and M. Riabzev. Scalable, Transparent, and Post-Quantum Secure Computational Integrity. IACR ePrint 2018/046.</li><li>S. Gorbunov, V. Vaikuntanathan and D. Wichs. Leveled Fully Homomorphic Signatures from Standard Lattices. STOC, 2015.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li></ol>
+<p class="article-note">The views expressed here are personal. Operation counts and cost models are illustrative, not measured benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>

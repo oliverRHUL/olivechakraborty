@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Privacy-Preserving AI: Can We Run Machine Learning on Encrypted Data? | Olive Chakraborty</title>
+<meta content="A mathematical exploration of encrypted machine learning, CKKS inference, polynomial activations, model privacy, hybrid protocols and verifiable AI." name="description"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet"/>
+<link href="../assets/style.css" rel="stylesheet"/>
+<link href="../assets/navigation.css" rel="stylesheet"/>
+<link href="../assets/articles.css" rel="stylesheet"/>
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]}};</script>
+<script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+<meta content="Privacy-Preserving Technologies" name="article-category"/>
+<meta content="Technical Deep Dive" name="article-type"/>
+<meta content="Advanced" name="article-difficulty"/>
+<meta content="5" name="article-order"/>
+<meta content="2026-12-14" name="article-date"/>
+<meta content="AI,FHE,CKKS,Encrypted Inference,Machine Learning,MPC,Verifiable Computation" name="article-tags"/>
+<meta content="Olive Chakraborty" name="article-author"/>
+<link href="../assets/articles-catalogue.css" rel="stylesheet"/></head>
+<body>
+<canvas id="lattice"></canvas>
+<nav><div class="nav-container"><a class="logo" href="../index.html">Dr. Olive Chakraborty</a><div id="shared-navigation"></div></div></nav>
+<main class="article-container">
+<a class="article-back" href="../articles.html">← All articles</a>
+<header><span class="page-label">Privacy-Preserving Technologies · Technical Deep Dive</span><h1>Privacy-Preserving AI: Can We Run Machine Learning on Encrypted Data?</h1><p class="article-meta">Olive Chakraborty · December 2026</p></header>
+<article><p>Machine learning increasingly relies on services operated by organisations other than the owners of the data. A hospital may want to use a diagnostic model without disclosing patient records; a company may want to classify confidential documents without sending their contents to a model provider. Conventional encryption protects information in transit and at rest, but ordinary inference requires access to plaintext. Fully homomorphic encryption (FHE) offers a different computational model: the service evaluates a function over ciphertexts and returns an encrypted result.</p>
+<p>The question is not simply whether neural networks can be evaluated homomorphically. It is whether the resulting system provides useful accuracy, acceptable latency and a meaningful privacy guarantee under a realistic threat model.</p>
+<h2>1. Encrypted inference and encrypted training</h2>
+<p>Let \(x\) denote a private input and \(f_\theta\) a model with parameters \(\theta\). In a basic encrypted inference architecture, the client generates a key pair, encrypts its input and sends the ciphertext to the model provider. The provider computes</p>
+\[c_y=\operatorname{Eval}(evk,f_\theta,\operatorname{Enc}(pk,x)).\]
+<p>The client decrypts and decodes the result. For approximate arithmetic, the goal is to recover a sufficiently accurate approximation to \(f_\theta(x)\). The server does not need the decryption key. This protects the input against the evaluator under the encryption security assumptions, but does not hide the output from the client or necessarily conceal metadata such as input dimensions.</p>
+<p>Training is substantially more demanding. Even a simple gradient update</p>
+\[\theta_{t+1}=\theta_t-\eta\nabla_\theta \mathcal L(\theta_t;x,y)\]
+<p>requires repeated evaluations of the model, its loss and its derivatives. If parameters and training data remain encrypted, the computational depth grows across iterations. Encrypted training is possible for selected workloads, but should not be confused with the much more common setting of inference using a previously trained model.</p>
+<h2>2. Translating neural networks into encrypted arithmetic</h2>
+<p>A dense neural network layer computes \(z=Wx+b\), followed by an activation \(a=\phi(z)\). Linear layers are relatively natural for arithmetic FHE. When the model weights are public to the evaluator, they can be encoded as plaintext constants; this avoids many ciphertext-ciphertext multiplications. Convolution can similarly be expressed through linear combinations of shifted inputs.</p>
+<p>The difficulty lies in nonlinear functions. ReLU, maximum pooling, division and softmax do not directly correspond to low-degree polynomial operations. For instance,</p>
+\[\operatorname{ReLU}(z)=\max(0,z)\]
+<p>requires a comparison in its usual implementation. One option is to replace it with a polynomial approximation over a bounded interval:</p>
+\[p_d(z)=\sum_{j=0}^{d}a_jz^j.\]
+<p>The approximation interval matters as much as the degree. A polynomial that is accurate on a training distribution can behave poorly on out-of-distribution inputs. Training a model with FHE-compatible activations can therefore be preferable to replacing activations after training. Comparisons and lookup tables are also possible through suitable Boolean or programmable-bootstrapping schemes, with different performance trade-offs.</p>
+<h2>3. CKKS, packing and matrix operations</h2>
+<p>CKKS is attractive for inference because it supports approximate arithmetic on packed real or complex values. A single ciphertext can represent many coordinates, and additions and multiplications operate slotwise. Rotations enable information to move between slots, at the cost of automorphisms and key switching.</p>
+<p>For a square matrix of dimension \(n\) and a compatible cyclic packing layout, define its cyclic diagonals by \(d_k[i]=W_{i,(i+k)\bmod n}\). Then</p>
+\[Wx=\sum_{k=0}^{n-1}d_k\odot\operatorname{Rot}_k(x).\]
+<p>This diagonal method expresses a matrix-vector product using rotations, plaintext multiplications and additions. A straightforward implementation uses up to \(n-1\) nontrivial rotations. Baby-step giant-step techniques can reduce rotation counts at the expense of other resources. The best layout depends on dimensions, sparsity, batching and available rotation keys.</p>
+<p>For a packed dot product of 512 coordinates, a componentwise multiplication followed by nine rotation-and-add stages suffices under an appropriate layout. This is an operation count, not a latency estimate: key switching, modulus levels, memory traffic and hardware all influence runtime.</p>
+<h2>4. Multiplicative depth and activation design</h2>
+<p>In leveled FHE, the longest dependency chain of multiplications is often more important than the total arithmetic operation count. Consider the activation</p>
+\[p(z)=a_0+a_1z+a_2z^2+a_4z^4.\]
+<p>The powers \(z^2\) and \(z^4\) can be obtained with two sequential ciphertext squarings. Plaintext coefficient multiplications and scale alignment may require additional levels depending on the CKKS implementation. Evaluating a degree-four polynomial therefore does not automatically consume exactly two modulus levels.</p>
+<p>Bootstrapping can restore computational capacity, but introduces latency and, in CKKS, additional approximation error. Model design becomes a joint optimisation problem involving activation degree, network depth, scale management, packing and security parameters. Simply increasing the ciphertext modulus to accommodate a deeper network can weaken lattice security unless other parameters are adjusted accordingly.</p>
+<div class="table-wrapper"><table><thead><tr><th>Operation</th><th>Typical encrypted implementation</th><th>Principal cost or limitation</th></tr></thead><tbody><tr><td>Dense or convolutional layer</td><td>Packed linear arithmetic</td><td>Rotations and memory traffic</td></tr><tr><td>Polynomial activation</td><td>Ciphertext powers</td><td>Multiplicative depth</td></tr><tr><td>ReLU or comparison</td><td>Approximation or scheme switching</td><td>Accuracy or conversion overhead</td></tr><tr><td>Softmax</td><td>Approximate exponential and reciprocal</td><td>Range and precision</td></tr><tr><td>Deep network</td><td>Leveled evaluation or bootstrapping</td><td>Modulus budget and latency</td></tr></tbody></table></div>
+<h2>5. Numerical accuracy is a system property</h2>
+<p>There are at least three distinct sources of error: model approximation, input quantisation and encrypted arithmetic. They should not be conflated. Suppose a layer has Lipschitz constant \(L_i\) over the relevant domain, and its implementation introduces an error bounded by \(\epsilon_i\). Then a bound on the propagated error satisfies</p>
+\[E_{i+1}\leq L_i E_i+\epsilon_i.\]
+<p>Large layer norms can amplify even small approximation errors. Consequently, reporting only the precision of CKKS arithmetic is insufficient. Evaluation should compare the original plaintext model, the FHE-compatible plaintext model and the encrypted implementation on the same test data.</p>
+<p>For classification, if each approximate logit differs from its reference by at most \(\delta\), a top-two reference margin greater than \(2\delta\) guarantees that the predicted class is unchanged. Near the decision boundary, the same error bound may be insufficient. This distinction matters in safety-sensitive applications where uncertainty should not be hidden behind a single accuracy figure.</p>
+<h2>6. Protecting the model as well as the input</h2>
+<p>Input privacy and model privacy are different objectives. In the basic FHE architecture, the provider knows its own weights and the client learns predictions. The provider may not learn the input, but the client can potentially infer information about the model through repeated queries. Moreover, an evaluated ciphertext can reveal information about the computation to a secret-key holder unless the protocol provides suitable circuit privacy.</p>
+<p>Encrypting model weights under the client's key is not by itself a solution: the client holds the corresponding secret key. A protocol must ensure that intermediate ciphertexts are not disclosed inappropriately and that the final output does not reveal more than the intended functionality. Independent key ownership may motivate multi-key FHE, threshold encryption or secure multiparty computation (MPC). Each changes the trust assumptions and communication costs.</p>
+<p>Neither FHE nor MPC prevents model extraction through authorised predictions. Query policies, output minimisation and, where appropriate, differential privacy address different aspects of this problem. Differential privacy can bound information leakage about training records under its formal assumptions; it does not replace encryption of inference inputs.</p>
+<h2>7. FHE, MPC and hybrid inference</h2>
+<div class="table-wrapper"><table><thead><tr><th>Architecture</th><th>Strength</th><th>Trade-off</th></tr></thead><tbody><tr><td>Arithmetic FHE</td><td>Noninteractive server evaluation after setup</td><td>Expensive nonlinear operations</td></tr><tr><td>Secret-sharing MPC</td><td>Flexible private arithmetic and comparisons</td><td>Interaction and communication</td></tr><tr><td>Hybrid FHE/MPC</td><td>Specialised protocols for different layers</td><td>Secure conversion and orchestration</td></tr><tr><td>Trusted execution environment</td><td>Conventional model execution inside hardware isolation</td><td>Hardware trust and side-channel assumptions</td></tr></tbody></table></div>
+<p>Hybrid designs can use HE for linear layers and interactive protocols for nonlinear layers. This can avoid high-degree approximations, but conversion between encrypted and shared representations must preserve confidentiality and integrity. Network latency may dominate in a geographically distributed deployment. No architecture is universally superior; the comparison must use the same model, accuracy target, threat model and hardware.</p>
+<h2>8. Can we trust encrypted AI inference?</h2>
+<p>FHE confidentiality does not establish that the provider used the agreed model. An evaluator could return a ciphertext corresponding to another model, omit layers or use stale weights. A verifiable inference protocol must bind the output to the intended input ciphertext, model version, preprocessing and evaluation parameters.</p>
+<p>For example, a proof could establish the relation</p>
+\[c_y=\operatorname{Eval}(evk,f_\theta,c_x),\qquad \operatorname{Com}(\theta;r)=C_\theta.\]
+<p>Here the commitment identifies the agreed model, and the proof must establish both relations using the same weights. A zero-knowledge proof may additionally conceal those weights from the verifier. Homomorphic authentication offers another research direction when the authentication algebra is compatible with the encrypted operations. Neither approach automatically establishes that the model is fair, medically valid or robust: correct execution of a flawed model still produces a flawed decision.</p>
+<h2>9. What should a meaningful benchmark measure?</h2>
+<p>Encrypted inference benchmarks should report the model architecture, input shape, batch size, security parameters, accuracy and precision, as well as encryption, evaluation and decryption times. Evaluation key size, peak memory, communication and setup costs are equally important. A throughput figure obtained by packing many independent requests is not the latency of a single request.</p>
+<p>Hardware acceleration of polynomial arithmetic and key switching can improve performance, but data movement and memory capacity may become bottlenecks. For interactive protocols, round count and network bandwidth must be included. Comparisons should distinguish measured results from theoretical operation counts and report whether bootstrapping or offline preprocessing is included.</p>
+<h2>10. Open research directions</h2>
+<p>Promising directions include training models with encryption-friendly nonlinearities, automated packing and parameter selection, efficient encrypted attention mechanisms, and secure inference across independently owned models and datasets. Transformer architectures pose particular challenges because attention combines matrix products, normalisation and nonlinear functions; a polynomial replacement must be assessed for both accuracy and depth.</p>
+<p>Another important direction is integrating verification with encrypted inference so that confidentiality and execution integrity can be established together. For long-lived sensitive datasets, post-quantum assumptions and cryptographic agility also deserve attention. The objective is not merely to run existing AI models under encryption, but to design models and cryptographic protocols jointly around privacy, accuracy and verifiability.</p>
+<h2>Conclusion</h2>
+<p>Privacy-preserving AI is already a well-defined cryptographic research area, but encrypted inference is not a universal solution to AI privacy. Its value depends on what is hidden, from whom, at what cost and with what accuracy. FHE provides a powerful foundation for separating computational access from plaintext access. Combining it with appropriate model design, output controls and verification is what turns that foundation into a trustworthy system.</p>
+<h2>References and further reading</h2>
+<ol class="article-references"><li>R. Gilad-Bachrach et al. CryptoNets: Applying Neural Networks to Encrypted Data with High Throughput and Accuracy. ICML, 2016.</li><li>J. H. Cheon, A. Kim, M. Kim and Y. Song. Homomorphic Encryption for Arithmetic of Approximate Numbers. ASIACRYPT, 2017.</li><li>C. Juvekar, V. Vaikuntanathan and A. Chandrakasan. GAZELLE: A Low Latency Framework for Secure Neural Network Inference. USENIX Security, 2018.</li><li>F. Boemer et al. nGraph-HE: A Graph Compiler for Deep Learning on Homomorphically Encrypted Data. ACM Computing Frontiers, 2019.</li><li>E. Hesamifard, H. Takabi and M. Ghasemi. CryptoDL: Deep Neural Networks over Encrypted Data. arXiv:1711.05189, 2017.</li><li>C. Dwork and A. Roth. The Algorithmic Foundations of Differential Privacy. Foundations and Trends in Theoretical Computer Science, 2014.</li></ol>
+<p class="article-note">The views expressed here are personal. Operation counts are illustrative and are not measured performance benchmarks.</p>
+</article>
+</main>
+<footer><div class="container"><p>© 2026 Olive Chakraborty · CEA LIST</p></div></footer>
+<script src="../assets/script.js"></script>
+<script src="../assets/navigation.js"></script>
+<script defer="True" src="../assets/articles.js"></script></body>
+</html>

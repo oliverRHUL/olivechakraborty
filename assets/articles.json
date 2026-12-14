@@ -17,6 +17,27 @@
   },
   {
     "category": "AI & Cryptography",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 2,
+    "date": "2026-12-14",
+    "tags": [
+      "AI",
+      "Computational Complexity",
+      "Cryptanalysis",
+      "Lattices",
+      "PQC",
+      "Security Estimation",
+      "Algorithm Discovery"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Will AI Change What We Consider a Hard Mathematical Problem?",
+    "description": "A research perspective on AI-assisted algorithm discovery, computational hardness, lattice cryptanalysis, concrete security estimates and cryptographic agility.",
+    "url": "articles/ai-mathematical-hardness.html",
+    "readingTime": 7
+  },
+  {
+    "category": "AI & Cryptography",
     "type": "Research Perspective",
     "difficulty": "Intermediate",
     "order": 1,
@@ -270,6 +291,28 @@
     "readingTime": 10
   },
   {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 6,
+    "date": "2026-12-14",
+    "tags": [
+      "FHE",
+      "MPC",
+      "TEE",
+      "Confidential Computing",
+      "Secret Sharing",
+      "Remote Attestation",
+      "Hybrid Protocols",
+      "Post-Quantum Cryptography"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "FHE vs MPC vs Trusted Execution Environments",
+    "description": "A comparative analysis of FHE, MPC and trusted execution environments, covering trust assumptions, security, performance, hybrid protocols and post-quantum considerations.",
+    "url": "articles/fhe-vs-mpc-vs-tee.html",
+    "readingTime": 8
+  },
+  {
     "category": "Homomorphic Encryption",
     "type": "Technical Deep Dive",
     "difficulty": "Introductory",
@@ -332,6 +375,27 @@
     "description": "For decades, public-key cryptography has protected digital communications, identities and financial transactions. Its security rests on mathematical problems believed to be computationally difficult.…",
     "url": "articles/pqc-migration.html",
     "readingTime": 2
+  },
+  {
+    "category": "Privacy-Preserving Technologies",
+    "type": "Technical Deep Dive",
+    "difficulty": "Advanced",
+    "order": 5,
+    "date": "2026-12-14",
+    "tags": [
+      "AI",
+      "FHE",
+      "CKKS",
+      "Encrypted Inference",
+      "Machine Learning",
+      "MPC",
+      "Verifiable Computation"
+    ],
+    "author": "Olive Chakraborty",
+    "title": "Privacy-Preserving AI: Can We Run Machine Learning on Encrypted Data?",
+    "description": "A mathematical exploration of encrypted machine learning, CKKS inference, polynomial activations, model privacy, hybrid protocols and verifiable AI.",
+    "url": "articles/privacy-preserving-ai.html",
+    "readingTime": 9
   },
   {
     "category": "Privacy-Preserving Technologies",
