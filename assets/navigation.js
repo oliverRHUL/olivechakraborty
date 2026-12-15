@@ -60,7 +60,7 @@
         },
 
         {
-            label: "Articles",
+            label: "Research Insights",
             file: "articles.html",
             section: "articles/"
         },
